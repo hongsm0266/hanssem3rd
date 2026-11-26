@@ -79,18 +79,6 @@ st.markdown("""
     .table-header-banner { background-color: #0056b3; color: white; padding: 10px 16px; border-radius: 6px 6px 0 0; font-weight: 800; font-size: 16px; margin-bottom: -10px; display: flex; justify-content: space-between; align-items: center;}
     [data-testid="stDataFrame"] th svg { display: none !important; }
     [data-testid="stDataFrame"] th { font-weight: 900 !important; color: #0f172a !important; font-size: 14px !important; background-color: #f8fafc !important; }
-    .dash-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 8px; }
-    .dash-card { 
-        background: white; border-radius: 8px; padding: 14px 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.06); 
-        border: 1px solid #e2e8f0; text-align: center; border-top: 5px solid #3b82f6; 
-        display: flex; flex-direction: column; justify-content: center; align-items: center;
-    }
-    .dash-card.green { border-top-color: #10b981; }
-    .dash-card.purple { border-top-color: #8b5cf6; }
-    .dash-card.orange { border-top-color: #f97316; }
-    .dash-card.red { border-top-color: #ef4444; }
-    .dash-title { font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.5px; word-break: keep-all;}
-    .dash-value { font-size: 18px; color: #0f172a; font-weight: 900; letter-spacing: -0.5px; word-break: keep-all;}
     [data-testid="stExpander"] {
         background-color: #f8fafc !important;
         border: 2px solid #cbd5e1 !important;
@@ -226,91 +214,6 @@ def load_data_from_sheet(gc_client, is_master_mode, current_user):
             except: records = []
             return clean_and_enforce_types(pd.DataFrame(records) if records else None)
     except: return clean_and_enforce_types(None)
-
-@st.cache_data(ttl=60) 
-def load_perf_sheet(_gc_client):
-    try:
-        data = _gc_client.open(SHEET_NAME).worksheet("시트1").get("B10:AG200")
-        if data:
-            safe_rows = [r + [''] * (32 - len(r)) for r in data]
-            return pd.DataFrame(safe_rows)
-        return pd.DataFrame()
-    except Exception as e:
-        print(f"VDT 데이터를 가져오지 못했습니다 (API 한도 또는 시트 오류): {e}")
-        return pd.DataFrame()
-
-def get_perf_metrics(perf_df, target_id, target_name):
-    default = { 'F': 0, 'G': 0, 'H': 0, 'I': 0, 'J': 0, 'R': 0, 'T': 0, 'U': 0, 'W': 0, 'Y': 0 }
-    if perf_df is None or perf_df.empty: return default
-    
-    def clean_val(v):
-        if not v or pd.isna(v): return 0.0
-        v_str = str(v).replace('%', '').replace(',', '').replace('원', '').replace('건', '').strip()
-        multiplier = 1
-        if '억' in v_str:
-            v_str = v_str.replace('억', '')
-            multiplier = 100000000
-        elif '만' in v_str:
-            v_str = v_str.replace('만', '')
-            multiplier = 10000
-        v_str = re.sub(r'[^\d\.-]', '', v_str)
-        if not v_str: return 0.0
-        try: return float(v_str) * multiplier
-        except: return 0.0
-
-    sums = { 'F': 0, 'G': 0, 'H': 0, 'I': 0, 'J': 0, 'R': 0, 'T': 0, 'U': 0, 'W': 0, 'Y': 0 }
-
-    if target_id == "ALL":
-        all_names = [v['name'] for v in HC_DB.values()]
-        for _, row in perf_df.iterrows():
-            vals = row.values
-            if any(n in "".join([str(x).strip() for x in vals]) for n in all_names):
-                sums['F'] += clean_val(vals[4]); sums['G'] += clean_val(vals[5]); sums['H'] += clean_val(vals[6]); sums['I'] += clean_val(vals[7])
-                sums['R'] += clean_val(vals[16]); sums['T'] += clean_val(vals[18]); sums['U'] += clean_val(vals[19]); sums['W'] += clean_val(vals[21]); sums['Y'] += clean_val(vals[23])
-        if sums['H'] > 0: sums['J'] = (sums['I'] / sums['H']) * 100
-        return sums
-        
-    elif str(target_id).startswith("REGION_"):
-        region_name = str(target_id).replace("REGION_", "")
-        allowed_dealers = REGION_MAP.get(region_name, [])
-        dealer_names = [v['name'] for v in HC_DB.values() if v['dealer'] in allowed_dealers]
-        for _, row in perf_df.iterrows():
-            vals = row.values
-            if any(n in "".join([str(x).strip() for x in vals]) for n in dealer_names):
-                sums['F'] += clean_val(vals[4]); sums['G'] += clean_val(vals[5]); sums['H'] += clean_val(vals[6]); sums['I'] += clean_val(vals[7])
-                sums['R'] += clean_val(vals[16]); sums['T'] += clean_val(vals[18]); sums['U'] += clean_val(vals[19]); sums['W'] += clean_val(vals[21]); sums['Y'] += clean_val(vals[23])
-        if sums['H'] > 0: sums['J'] = (sums['I'] / sums['H']) * 100
-        return sums
-        
-    elif str(target_id).startswith("DEALER_"):
-        dealer_name = str(target_id).replace("DEALER_", "")
-        dealer_names = [v['name'] for v in HC_DB.values() if v['dealer'] == dealer_name]
-        for _, row in perf_df.iterrows():
-            vals = row.values
-            if any(n in "".join([str(x).strip() for x in vals]) for n in dealer_names):
-                sums['F'] += clean_val(vals[4]); sums['G'] += clean_val(vals[5]); sums['H'] += clean_val(vals[6]); sums['I'] += clean_val(vals[7])
-                sums['R'] += clean_val(vals[16]); sums['T'] += clean_val(vals[18]); sums['U'] += clean_val(vals[19]); sums['W'] += clean_val(vals[21]); sums['Y'] += clean_val(vals[23])
-        if sums['H'] > 0: sums['J'] = (sums['I'] / sums['H']) * 100
-        return sums
-        
-    else:
-        possible_ids = [
-            str(target_id), 
-            str(target_id).zfill(8), 
-            str(int(target_id)) if str(target_id).isdigit() else "",
-            target_name
-        ]
-        possible_ids = list(set([pid for pid in possible_ids if pid])) 
-        
-        for _, row in perf_df.iterrows():
-            vals = row.values
-            row_str = "".join([str(x).strip() for x in vals])
-            if any(pid in row_str for pid in possible_ids):
-                sums['F'] += clean_val(vals[4]); sums['G'] += clean_val(vals[5]); sums['H'] += clean_val(vals[6]); sums['I'] += clean_val(vals[7])
-                sums['R'] += clean_val(vals[16]); sums['T'] += clean_val(vals[18]); sums['U'] += clean_val(vals[19]); sums['W'] += clean_val(vals[21]); sums['Y'] += clean_val(vals[23])
-                
-        if sums['H'] > 0: sums['J'] = (sums['I'] / sums['H']) * 100
-        return sums
 
 def save_data_to_sheet(gc_client, df, is_master_mode, current_user):
     try:
@@ -473,60 +376,6 @@ else:
     my_df = st.session_state['data'][st.session_state['data']['HC_ID'] == my_id].copy()
 
 st.markdown("---")
-
-perf_df = load_perf_sheet(client)
-if is_master:
-    if selected_hc == "🌟 전체보기 (모든 영업사원)": target_id = target_name_perf = "ALL"
-    elif "통합 조회" in selected_hc:
-        region_name = selected_hc.split("[")[1].split("]")[0]
-        target_id = target_name_perf = f"REGION_{region_name}"
-    elif "대리점 전체보기" in selected_hc:
-        dealer_name = selected_hc.split("[")[1].split("]")[0]
-        target_id = target_name_perf = f"DEALER_{dealer_name}"
-    else:
-        target_name_perf = selected_hc.replace("👤 ", "").split(" (")[0]
-        target_id = next((k for k, v in HC_DB.items() if v['name'] == target_name_perf), my_id)
-else:
-    target_id, target_name_perf = my_id, my_name
-
-metrics = get_perf_metrics(perf_df, target_id, target_name_perf)
-def fmt(n): return f"{int(round(n)):,}"
-
-F_str, G_str, H_str, I_str = fmt(metrics['F']), fmt(metrics['G']), fmt(metrics['H']), fmt(metrics['I'])
-J_str = f"{int(round(metrics['J']))}%" 
-R_str, Y_str, W_str = fmt(metrics['R']), fmt(metrics['Y']), fmt(metrics['W'])
-T_str, U_str = fmt(metrics['T']), fmt(metrics['U'])
-
-growth = (metrics['T'] / metrics['U'] - 1) if metrics['U'] > 0 else 0
-growth_html = ""
-if metrics['U'] > 0:
-    g_pct = int(round(abs(growth) * 100))
-    if growth > 0: growth_html = f'<span style="color:#dc2626; font-size:14px; margin-left:4px;">(▲{g_pct}%)</span>'
-    elif growth < 0: growth_html = f'<span style="color:#2563eb; font-size:14px; margin-left:4px;">(▼{g_pct}%)</span>'
-    else: growth_html = f'<span style="color:#64748b; font-size:14px; margin-left:4px;">(-0%)</span>'
-
-combined_val_str = f'<span style="color:#dc2626;">{T_str}</span> <span style="color:#94a3b8;">/</span> <span style="color:#2563eb;">{U_str}</span> {growth_html} <span style="color:#94a3b8;">/</span> <span style="color:#10b981;">{W_str}</span>'
-
-dash_html = f"""
-<div style="background: #f1f5f9; padding: 16px; border-radius: 12px; border: 1px solid #cbd5e1; width: 100%;">
-    <div style="display:flex; justify-content: space-between; align-items:center; margin-bottom: 8px;">
-        <div style="font-size: 16px; font-weight: 900; color: #0f172a;">🏆 영업 VDT 실적 현황</div>
-        <div style="font-size: 12px; color: #64748b; font-weight: bold;">(당일 실시간 기준)</div>
-    </div>
-    <div class="dash-grid">
-        <div class="dash-card"><div class="dash-title">견적건 (일)</div><div class="dash-value">{F_str}</div></div>
-        <div class="dash-card"><div class="dash-title">견적건 (월누적)</div><div class="dash-value">{H_str}</div></div>
-        <div class="dash-card green"><div class="dash-title">계약건 (일)</div><div class="dash-value">{G_str}</div></div>
-        <div class="dash-card green"><div class="dash-title">계약건 (월누적)</div><div class="dash-value">{I_str}</div></div>
-        <div class="dash-card purple"><div class="dash-title">계약율</div><div class="dash-value" style="color:#9333ea;">{J_str}</div></div>
-        <div class="dash-card orange"><div class="dash-title">계약금액 (월누적)</div><div class="dash-value">{R_str}</div></div>
-        <div class="dash-card red"><div class="dash-title" style="letter-spacing:-1px;">당월/전월(동일자)/전월마감</div><div class="dash-value" style="font-size:14px; word-break:keep-all;">{combined_val_str}</div></div>
-        <div class="dash-card"><div class="dash-title">익월 매출</div><div class="dash-value">{Y_str}</div></div>
-    </div>
-</div>
-"""
-st.markdown(dash_html, unsafe_allow_html=True)
-st.markdown("<br>", unsafe_allow_html=True)
 
 # -------------------------------------------------------------
 # 🚀 당월/전월 자동 인식 및 요약 지표 생성 부문 (11월 등 매월 자동 갱신)
