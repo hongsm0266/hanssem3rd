@@ -49,7 +49,7 @@ st.markdown("""
     @font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-5Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
     @font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-4Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 
-    html, body, p, span, label, button, input, select, textarea, h1, h2, h3, h4, h5, h6, th, td {
+    html, body, p, span, label, button, input, select, textarea, h1, h2, h3, h4, h5, h6, th, td, text {
         font-family: 'Paperlogy', -apple-system, sans-serif !important;
     }
     .stIconMaterial, .material-icons, [data-testid*="stIcon"], [data-baseweb="icon"] {
@@ -97,6 +97,45 @@ st.markdown("""
         font-weight: 900 !important;
         color: #0369a1 !important;
     }
+    /* 상권·대리점 도넛 현황판 전용 스타일 */
+    .region-banner-blue {
+        background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%);
+        color: white; padding: 10px 18px; border-radius: 10px; margin-bottom: 12px;
+        display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+        box-shadow: 0 3px 6px rgba(30, 58, 138, 0.18);
+    }
+    .region-banner-green {
+        background: linear-gradient(90deg, #065f46 0%, #059669 100%);
+        color: white; padding: 10px 18px; border-radius: 10px; margin-top: 18px; margin-bottom: 12px;
+        display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+        box-shadow: 0 3px 6px rgba(6, 95, 70, 0.18);
+    }
+    .region-summary-pill {
+        background: rgba(255, 255, 255, 0.18); padding: 4px 12px; border-radius: 20px;
+        font-size: 13px; font-weight: 800; color: #ffffff; border: 1px solid rgba(255,255,255,0.3);
+    }
+    .dealer-donut-card {
+        background: #ffffff; border: 2px solid #e2e8f0; border-radius: 14px; padding: 14px 12px;
+        text-align: center; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.05); transition: transform 0.15s ease;
+    }
+    .dealer-donut-card:hover {
+        transform: translateY(-3px); border-color: #93c5fd; box-shadow: 0 8px 16px rgba(37, 99, 235, 0.12);
+    }
+    .dealer-card-title {
+        font-size: 17px; font-weight: 900; color: #0f172a; margin-bottom: 8px;
+        padding-bottom: 6px; border-bottom: 2px dashed #e2e8f0;
+    }
+    .metric-badge-row {
+        display: flex; flex-direction: column; gap: 6px; margin-top: 8px;
+    }
+    .metric-pill-tm {
+        background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 6px 8px;
+        display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    }
+    .metric-pill-cont {
+        background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 6px 8px;
+        display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -125,8 +164,8 @@ HC_DB = {
 }
 
 REGION_MAP = {
-    "충청상권": ["둔산", "목포", "세종", "충주"], 
-    "호남상권": ["익산", "광양", "여수"]
+    "충청상권": ["둔산", "세종", "목포", "충주"], 
+    "호남상권": ["광양", "익산", "여수"]
 }
 
 PRODUCT_KEYWORDS = {
@@ -437,6 +476,137 @@ for idx, ym in enumerate(ym_unique):
             </div>
         </div>
         """, unsafe_allow_html=True)
+
+# -------------------------------------------------------------
+# 🔒 총괄관리자 전용: 상권(충청팀/호남팀) 및 대리점별 원형(도넛) 관리지표 현황판
+# -------------------------------------------------------------
+if is_master:
+    st.markdown("<div style='margin-top: 8px;'></div>", unsafe_allow_html=True)
+    r_head1, r_head2 = st.columns([6.5, 3.5])
+    curr_opt_lbl = f"📅 당월 ({curr_period.year}년 {curr_period.month}월)"
+    prev_opt_lbl = f"⏮️ 전월 ({prev_period.year}년 {prev_period.month}월)"
+    
+    with r_head1:
+        st.markdown("""
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-top:4px;">
+            <span style="font-size:20px; font-weight:900; color:#0f172a;">🎯 상권·대리점별 견적 관리 현황판</span>
+            <span style="font-size:12px; font-weight:800; color:#475569; background:#f1f5f9; padding:4px 10px; border-radius:20px; border:1px solid #cbd5e1;">
+                🔴 바깥 링: TM 진행률(%) &nbsp;|&nbsp; 🟢 안쪽 링: 계약 완료율(%) &nbsp;|&nbsp; ⚫ 중앙: 총 견적건
+            </span>
+        </div>
+        """, unsafe_allow_html=True)
+    with r_head2:
+        sel_board_month = st.radio(
+            "현황판 기준월 선택",
+            options=[curr_opt_lbl, prev_opt_lbl],
+            horizontal=True,
+            label_visibility="collapsed",
+            key="master_board_month"
+        )
+        
+    target_board_period = curr_period if sel_board_month == curr_opt_lbl else prev_period
+    
+    # 우측 상단 인원 필터와 무관하게 전체 대리점 현황 비교를 위해 원본 전체 데이터 사용
+    full_df = st.session_state['data'].copy()
+    full_dates = pd.to_datetime(full_df['상담일'], errors='coerce')
+    full_valid = full_dates.notna()
+    if full_valid.any():
+        full_ym = full_dates[full_valid].dt.to_period('M')
+        board_df = full_df[full_valid & (full_ym == target_board_period)]
+    else:
+        board_df = pd.DataFrame()
+
+    def calc_group_stats(sub_df):
+        if sub_df is None or sub_df.empty:
+            return 0, 0, 0.0, 0, 0.0
+        q_cnt = len(sub_df)
+        tm_cnt = len(sub_df[(sub_df['1차_TM'] == True) | (sub_df['2차_TM'] == True) | (sub_df['3차_TM'] == True)])
+        c_cnt = int(sub_df['계약완료'].sum())
+        tm_rt = (tm_cnt / q_cnt * 100) if q_cnt > 0 else 0.0
+        c_rt = (c_cnt / q_cnt * 100) if q_cnt > 0 else 0.0
+        return q_cnt, tm_cnt, tm_rt, c_cnt, c_rt
+
+    def make_donut_card_html(dealer_nm, sub_df, accent_color):
+        q_cnt, tm_cnt, tm_rt, c_cnt, c_rt = calc_group_stats(sub_df)
+        # SVG 원 둘레: 바깥 링(r=56 -> 351.86), 안쪽 링(r=41 -> 257.61)
+        c_outer = 351.86
+        c_inner = 257.61
+        tm_dash = min(max(tm_rt, 0.0), 100.0) / 100.0 * c_outer
+        cont_dash = min(max(c_rt, 0.0), 100.0) / 100.0 * c_inner
+        
+        return f"""
+        <div class="dealer-donut-card" style="border-top: 5px solid {accent_color};">
+            <div class="dealer-card-title">🏢 {dealer_nm} 대리점</div>
+            <div style="display:flex; justify-content:center; align-items:center; margin: 4px 0;">
+                <svg width="136" height="136" viewBox="0 0 140 140">
+                    <circle cx="70" cy="70" r="56" fill="none" stroke="#fee2e2" stroke-width="11" />
+                    <circle cx="70" cy="70" r="56" fill="none" stroke="#ef4444" stroke-width="11"
+                            stroke-dasharray="{tm_dash:.1f} {c_outer:.1f}" stroke-linecap="round"
+                            transform="rotate(-90 70 70)" />
+                    <circle cx="70" cy="70" r="41" fill="none" stroke="#d1fae5" stroke-width="11" />
+                    <circle cx="70" cy="70" r="41" fill="none" stroke="#10b981" stroke-width="11"
+                            stroke-dasharray="{cont_dash:.1f} {c_inner:.1f}" stroke-linecap="round"
+                            transform="rotate(-90 70 70)" />
+                    <text x="70" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">총 견적</text>
+                    <text x="70" y="85" text-anchor="middle" font-size="20" font-weight="900" fill="#0f172a">{q_cnt}건</text>
+                </svg>
+            </div>
+            <div class="metric-badge-row">
+                <div class="metric-pill-tm">
+                    <span style="color:#991b1b; font-weight:800;">📞 TM 진행률</span>
+                    <span style="color:#dc2626; font-weight:900; font-size:15px;">{tm_rt:.1f}% <span style="font-size:11px; color:#64748b;">({tm_cnt}건)</span></span>
+                </div>
+                <div class="metric-pill-cont">
+                    <span style="color:#065f46; font-weight:800;">🤝 계약 완료율</span>
+                    <span style="color:#059669; font-weight:900; font-size:15px;">{c_rt:.1f}% <span style="font-size:11px; color:#64748b;">({c_cnt}건)</span></span>
+                </div>
+            </div>
+        </div>
+        """
+
+    # 1) 충청팀 (둔산, 세종, 목포, 충주)
+    cc_dealers = ["둔산", "세종", "목포", "충주"]
+    cc_df = board_df[board_df['대리점명'].isin(cc_dealers)] if not board_df.empty else pd.DataFrame()
+    cc_q, cc_tm, cc_tm_rt, cc_c, cc_c_rt = calc_group_stats(cc_df)
+    
+    st.markdown(f"""
+    <div class="region-banner-blue">
+        <div style="font-size:17px; font-weight:900;">🟦 충청팀 통합 관리지표 <span style="font-size:13px; font-weight:600; color:#bfdbfe; margin-left:6px;">(둔산 · 세종 · 목포 · 충주)</span></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="region-summary-pill">총 견적 {cc_q}건</span>
+            <span class="region-summary-pill" style="background:rgba(239,68,68,0.28); border-color:#fca5a5;">TM 진행률 {cc_tm_rt:.1f}% ({cc_tm}건)</span>
+            <span class="region-summary-pill" style="background:rgba(16,185,129,0.28); border-color:#6ee7b7;">계약 완료율 {cc_c_rt:.1f}% ({cc_c}건)</span>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    cc_cols = st.columns(4)
+    for i, d_nm in enumerate(cc_dealers):
+        d_sub = board_df[board_df['대리점명'] == d_nm] if not board_df.empty else pd.DataFrame()
+        with cc_cols[i]:
+            st.markdown(make_donut_card_html(d_nm, d_sub, "#2563eb"), unsafe_allow_html=True)
+
+    # 2) 호남팀 (광양, 익산, 여수)
+    hn_dealers = ["광양", "익산", "여수"]
+    hn_df = board_df[board_df['대리점명'].isin(hn_dealers)] if not board_df.empty else pd.DataFrame()
+    hn_q, hn_tm, hn_tm_rt, hn_c, hn_c_rt = calc_group_stats(hn_df)
+    
+    st.markdown(f"""
+    <div class="region-banner-green">
+        <div style="font-size:17px; font-weight:900;">🟩 호남팀 통합 관리지표 <span style="font-size:13px; font-weight:600; color:#a7f3d0; margin-left:6px;">(광양 · 익산 · 여수)</span></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="region-summary-pill">총 견적 {hn_q}건</span>
+            <span class="region-summary-pill" style="background:rgba(239,68,68,0.28); border-color:#fca5a5;">TM 진행률 {hn_tm_rt:.1f}% ({hn_tm}건)</span>
+            <span class="region-summary-pill" style="background:rgba(16,185,129,0.28); border-color:#6ee7b7;">계약 완료율 {hn_c_rt:.1f}% ({hn_c}건)</span>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    hn_cols = st.columns([1, 1, 1, 1])
+    for i, d_nm in enumerate(hn_dealers):
+        d_sub = board_df[board_df['대리점명'] == d_nm] if not board_df.empty else pd.DataFrame()
+        with hn_cols[i]:
+            st.markdown(make_donut_card_html(d_nm, d_sub, "#059669"), unsafe_allow_html=True)
 
 st.markdown("---")
 
