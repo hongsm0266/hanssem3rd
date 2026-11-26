@@ -40,7 +40,7 @@ if os.path.exists("logo.png"): HANSSEM_CI_URL = "logo.png"
 elif os.path.exists("hanssem.png"): HANSSEM_CI_URL = "hanssem.png"
 else: HANSSEM_CI_URL = "https://raw.githubusercontent.com/github/explore/main/topics/png/png.png"
 
-# --- 커스텀 CSS (PAPERLOGY 폰트 최적화 및 아이콘 보호 적용) ---
+# --- 커스텀 CSS (PAPERLOGY 폰트 + 타이트한 행/여백 압축 + 대리점 필터 강조) ---
 st.markdown("""
 <style>
     @font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-8Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
@@ -56,85 +56,125 @@ st.markdown("""
         font-family: "Material Symbols Rounded", "Material Icons", sans-serif !important;
         font-weight: 400 !important;
     }
+    /* 상단 및 전체 레이아웃 여백 타이트하게 압축 */
     .main .block-container, [data-testid="stMainBlockContainer"], [data-testid="stAppViewBlockContainer"] {
         max-width: 100% !important;
         padding-left: 1rem !important; padding-right: 1rem !important;
-        padding-top: 1.5rem !important; padding-bottom: 1rem !important;
+        padding-top: 0.6rem !important; padding-bottom: 0.6rem !important;
     }
-    h1, h2, h3 { font-weight: 900 !important; color: #0f172a !important; font-size: 24px !important; letter-spacing: -0.5px !important; }
+    div[data-testid="stVerticalBlock"] > div {
+        gap: 0.45rem !important;
+    }
+    hr {
+        margin-top: 0.5rem !important;
+        margin-bottom: 0.5rem !important;
+    }
+    h1, h2, h3 { font-weight: 900 !important; color: #0f172a !important; font-size: 21px !important; letter-spacing: -0.5px !important; margin-bottom: 0.2rem !important; padding-top: 0 !important; }
     .login-card-title { color: #0f172a; font-size: 22px !important; font-weight: 900 !important; margin-top: 15px; margin-bottom: 5px; }
     .login-card-sub { color: #64748b; font-size: 13px; margin-bottom: 20px; font-weight: 600; }
     div.stButton > button { 
-        background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important; color: white !important; font-size: 15px !important; font-weight: 800 !important; 
-        border-radius: 8px !important; padding: 10px 15px !important; border: none !important; height: auto !important; min-height: 45px; box-shadow: 0 4px 6px rgba(0,0,0,0.1) !important;
-        border-bottom: 4px solid #1e3a8a !important; transition: all 0.1s ease !important; 
+        background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important; color: white !important; font-size: 14px !important; font-weight: 800 !important; 
+        border-radius: 8px !important; padding: 7px 12px !important; border: none !important; height: auto !important; min-height: 38px; box-shadow: 0 3px 5px rgba(0,0,0,0.1) !important;
+        border-bottom: 3px solid #1e3a8a !important; transition: all 0.1s ease !important; 
     }
-    div.stButton > button:hover { transform: translateY(-2px) !important; }
-    div.stButton > button:active { transform: translateY(2px) !important; border-bottom: 1px solid #1e3a8a !important; margin-bottom: 3px !important; }
-    div.element-container:has(.red-btn) + div.element-container div.stButton > button { background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%) !important; border-bottom: 4px solid #991b1b !important; }
-    div.element-container:has(.yellow-btn) + div.element-container div.stButton > button { background: linear-gradient(180deg, #facc15 0%, #eab308 100%) !important; border-bottom: 4px solid #a16207 !important; color: #1c1917 !important; }
-    .user-info-box { background-color: #f1f5f9; border: 2px solid #0284c7; padding: 12px 16px; border-radius: 8px; text-align: right; }
-    .user-info-name { font-size: 18px !important; font-weight: 900 !important; color: #0369a1 !important; }
-    .user-info-sub { font-size: 12px !important; color: #64748b !important; font-weight: 600; }
-    .table-header-banner { background-color: #0056b3; color: white; padding: 10px 16px; border-radius: 6px 6px 0 0; font-weight: 800; font-size: 16px; margin-bottom: -10px; display: flex; justify-content: space-between; align-items: center;}
+    div.stButton > button:hover { transform: translateY(-1px) !important; }
+    div.stButton > button:active { transform: translateY(1px) !important; border-bottom: 1px solid #1e3a8a !important; }
+    div.element-container:has(.red-btn) + div.element-container div.stButton > button { background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%) !important; border-bottom: 3px solid #991b1b !important; }
+    div.element-container:has(.yellow-btn) + div.element-container div.stButton > button { background: linear-gradient(180deg, #facc15 0%, #eab308 100%) !important; border-bottom: 3px solid #a16207 !important; color: #1c1917 !important; }
+    .user-info-box { background-color: #f1f5f9; border: 2px solid #0284c7; padding: 6px 12px; border-radius: 8px; text-align: right; }
+    .user-info-name { font-size: 15px !important; font-weight: 900 !important; color: #0369a1 !important; }
+    .user-info-sub { font-size: 11px !important; color: #64748b !important; font-weight: 600; }
+    .table-header-banner { background-color: #0056b3; color: white; padding: 8px 14px; border-radius: 6px 6px 0 0; font-weight: 800; font-size: 15px; margin-bottom: -8px; display: flex; justify-content: space-between; align-items: center;}
     [data-testid="stDataFrame"] th svg { display: none !important; }
-    [data-testid="stDataFrame"] th { font-weight: 900 !important; color: #0f172a !important; font-size: 14px !important; background-color: #f8fafc !important; }
+    [data-testid="stDataFrame"] th { font-weight: 900 !important; color: #0f172a !important; font-size: 13px !important; background-color: #f8fafc !important; }
     [data-testid="stExpander"] {
         background-color: #f8fafc !important;
         border: 2px solid #cbd5e1 !important;
-        border-radius: 12px !important;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.05) !important;
+        border-radius: 10px !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.04) !important;
     }
     [data-testid="stExpander"] summary {
         background-color: #e0f2fe !important; 
-        border-radius: 10px 10px 0 0 !important;
-        padding-top: 12px !important;
-        padding-bottom: 12px !important;
+        border-radius: 8px 8px 0 0 !important;
+        padding-top: 8px !important;
+        padding-bottom: 8px !important;
         border-bottom: 1px solid #bae6fd !important;
     }
     [data-testid="stExpander"] summary p {
-        font-size: 16px !important;
+        font-size: 14.5px !important;
         font-weight: 900 !important;
         color: #0369a1 !important;
     }
-    /* 상권·대리점 도넛 현황판 전용 스타일 */
+    /* 상권·대리점 도넛 현황판 컴팩트 스타일 */
     .region-banner-blue {
         background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%);
-        color: white; padding: 10px 18px; border-radius: 10px; margin-bottom: 12px;
-        display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-        box-shadow: 0 3px 6px rgba(30, 58, 138, 0.18);
+        color: white; padding: 6px 14px; border-radius: 8px; margin-bottom: 6px;
+        display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+        box-shadow: 0 2px 4px rgba(30, 58, 138, 0.15);
     }
     .region-banner-green {
         background: linear-gradient(90deg, #065f46 0%, #059669 100%);
-        color: white; padding: 10px 18px; border-radius: 10px; margin-top: 18px; margin-bottom: 12px;
-        display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-        box-shadow: 0 3px 6px rgba(6, 95, 70, 0.18);
+        color: white; padding: 6px 14px; border-radius: 8px; margin-top: 8px; margin-bottom: 6px;
+        display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+        box-shadow: 0 2px 4px rgba(6, 95, 70, 0.15);
     }
     .region-summary-pill {
-        background: rgba(255, 255, 255, 0.18); padding: 4px 12px; border-radius: 20px;
-        font-size: 13px; font-weight: 800; color: #ffffff; border: 1px solid rgba(255,255,255,0.3);
+        background: rgba(255, 255, 255, 0.18); padding: 2px 10px; border-radius: 20px;
+        font-size: 12px; font-weight: 800; color: #ffffff; border: 1px solid rgba(255,255,255,0.3);
     }
     .dealer-donut-card {
-        background: #ffffff; border: 2px solid #e2e8f0; border-radius: 14px; padding: 14px 12px;
-        text-align: center; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.05); transition: transform 0.15s ease;
+        background: #ffffff; border: 2px solid #e2e8f0; border-radius: 10px; padding: 8px 10px;
+        text-align: center; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); transition: transform 0.15s ease;
     }
     .dealer-donut-card:hover {
-        transform: translateY(-3px); border-color: #93c5fd; box-shadow: 0 8px 16px rgba(37, 99, 235, 0.12);
+        transform: translateY(-2px); border-color: #93c5fd; box-shadow: 0 6px 12px rgba(37, 99, 235, 0.1);
     }
     .dealer-card-title {
-        font-size: 17px; font-weight: 900; color: #0f172a; margin-bottom: 8px;
-        padding-bottom: 6px; border-bottom: 2px dashed #e2e8f0;
+        font-size: 15px; font-weight: 900; color: #0f172a; margin-bottom: 4px;
+        padding-bottom: 4px; border-bottom: 1.5px dashed #e2e8f0;
     }
     .metric-badge-row {
-        display: flex; flex-direction: column; gap: 6px; margin-top: 8px;
+        display: flex; flex-direction: column; gap: 4px; margin-top: 4px;
     }
     .metric-pill-tm {
-        background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 6px 8px;
-        display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+        background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 4px 8px;
+        display: flex; justify-content: space-between; align-items: center; font-size: 12px;
     }
     .metric-pill-cont {
-        background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 6px 8px;
-        display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+        background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 4px 8px;
+        display: flex; justify-content: space-between; align-items: center; font-size: 12px;
+    }
+    /* 하단 상세 견적 목록 전용 대리점 필터 박스 강조 */
+    .dealer-filter-highlight {
+        background: linear-gradient(90deg, #eff6ff 0%, #dbeafe 100%);
+        border: 2.5px solid #2563eb;
+        border-radius: 10px;
+        padding: 10px 16px 6px 16px;
+        margin-top: 4px;
+        margin-bottom: 4px;
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.12);
+    }
+    div[data-testid="stRadio"] > div[role="radiogroup"] {
+        gap: 8px !important;
+        flex-wrap: wrap !important;
+    }
+    div[data-testid="stRadio"] label {
+        background-color: #ffffff !important;
+        border: 1.5px solid #93c5fd !important;
+        border-radius: 20px !important;
+        padding: 4px 12px !important;
+        font-weight: 800 !important;
+        font-size: 13px !important;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.04) !important;
+    }
+    div[data-testid="stRadio"] label:has(input:checked) {
+        background-color: #1d4ed8 !important;
+        border-color: #1e3a8a !important;
+    }
+    div[data-testid="stRadio"] label:has(input:checked) p,
+    div[data-testid="stRadio"] label:has(input:checked) span {
+        color: #ffffff !important;
+        font-weight: 900 !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -182,6 +222,7 @@ if 'warning_msg' not in st.session_state: st.session_state['warning_msg'] = ""
 if 'uploader_key' not in st.session_state: st.session_state['uploader_key'] = 0
 if 'confirm_delete' not in st.session_state: st.session_state['confirm_delete'] = False
 if 'to_del_list' not in st.session_state: st.session_state['to_del_list'] = []
+if 'table_dealer_filter' not in st.session_state: st.session_state['table_dealer_filter'] = "🌟 전체"
 
 if not st.session_state['logged_in']:
     st.write(""); st.write("")
@@ -372,19 +413,26 @@ def add_quotes_callback():
         if skipped > 0: st.session_state['warning_msg'] = f"타 사원의 견적 {skipped}건 제외됨."
         st.session_state['raw_input_area'] = ""
 
-col_head_left, col_head_right = st.columns([2, 1])
+def on_master_hc_change():
+    sel = st.session_state.get('selected_hc', '')
+    if "대리점 전체보기" in sel:
+        st.session_state['table_dealer_filter'] = sel.split("[")[1].split("]")[0]
+    else:
+        st.session_state['table_dealer_filter'] = "🌟 전체"
+
+# --- 상단 헤더 (여백 타이트하게 압축) ---
+col_head_left, col_head_right = st.columns([2.2, 1.2])
 with col_head_left:
     st.title("충청호남팀 견적 관리 및 TM 진도")
     st.caption(f"기준일: {today.strftime('%Y년 %m월 %d일')} | 실시간 자동 동기화 서버 연결됨")
 
 with col_head_right:
-    st.markdown("<div style='margin-top: 30px;'></div>", unsafe_allow_html=True)
-    sub_col1, sub_col2 = st.columns([3, 1])
+    sub_col1, sub_col2 = st.columns([2.8, 1.2])
     with sub_col1:
         if is_master: st.markdown(f"<div class='user-info-box'><span class='user-info-name'>{my_name} 님</span></div>", unsafe_allow_html=True)
-        else: st.markdown(f"<div class='user-info-box'><span class='user-info-name'>{my_name} 님 ({my_dealer})</span><br><span class='user-info-sub'>사번: {my_id}</span></div>", unsafe_allow_html=True)
+        else: st.markdown(f"<div class='user-info-box'><span class='user-info-name'>{my_name} 님 ({my_dealer})</span> <span class='user-info-sub'>| {my_id}</span></div>", unsafe_allow_html=True)
     with sub_col2:
-        if st.button("로그아웃"): 
+        if st.button("로그아웃", use_container_width=True): 
             st.session_state.clear() 
             st.rerun()
         
@@ -396,7 +444,7 @@ with col_head_right:
         all_hc_list.append("🌍 [호남상권] 통합 조회")
         for d in dealers: all_hc_list.append(f"🏢 [{d}] 대리점 전체보기")
         for info in HC_DB.values(): all_hc_list.append(f"👤 {info['name']} ({info['dealer']})")
-        selected_hc = st.selectbox("마스터 전용 조회 필터", all_hc_list, key="selected_hc")
+        selected_hc = st.selectbox("마스터 전용 조회 필터", all_hc_list, key="selected_hc", on_change=on_master_hc_change, label_visibility="collapsed")
 
 if is_master:
     my_df = st.session_state['data'].copy()
@@ -411,15 +459,14 @@ if is_master:
     else:
         my_df = my_df[my_df['HC명'] == selected_hc.replace("👤 ", "").split(" (")[0]]
 else: 
-    # 🚨 일반 사원은 서버에서 데이터를 가져올 때부터 완벽하게 본인 데이터만 복사해옵니다 (보안)
     my_df = st.session_state['data'][st.session_state['data']['HC_ID'] == my_id].copy()
 
 st.markdown("---")
 
 # -------------------------------------------------------------
-# 🚀 당월/전월 자동 인식 및 요약 지표 생성 부문 (11월 등 매월 자동 갱신)
+# 🚀 당월/전월 자동 인식 및 요약 지표 생성 부문 (컴팩트 레이아웃)
 # -------------------------------------------------------------
-st.subheader("📊 월별 견적 관리 지표 요약 (최근 2개월)")
+st.markdown("<div style='font-size:17px; font-weight:900; color:#0f172a; margin-bottom:4px;'>📊 월별 견적 관리 지표 요약 (최근 2개월)</div>", unsafe_allow_html=True)
 
 temp_dates = pd.to_datetime(my_df['상담일'], errors='coerce')
 valid_mask = temp_dates.notna()
@@ -453,44 +500,43 @@ for idx, ym in enumerate(ym_unique):
     
     month_badge = ""
     if idx == 0:
-        month_badge = "<span style='color:white; background-color:#3b82f6; font-size:12px; padding:2px 8px; border-radius:10px; margin-left:6px; vertical-align:middle;'>(당월)</span>"
+        month_badge = "<span style='color:white; background-color:#3b82f6; font-size:11px; padding:2px 7px; border-radius:10px; margin-left:6px; vertical-align:middle;'>(당월)</span>"
     elif idx == 1:
-        month_badge = "<span style='color:white; background-color:#f59e0b; font-size:12px; padding:2px 8px; border-radius:10px; margin-left:6px; vertical-align:middle;'>(전월)</span>"
+        month_badge = "<span style='color:white; background-color:#f59e0b; font-size:11px; padding:2px 7px; border-radius:10px; margin-left:6px; vertical-align:middle;'>(전월)</span>"
     
     with month_cols[idx]:
         st.markdown(f"""
-        <div style="background:#f8fafc; padding:18px; border-radius:12px; border:2px solid #e2e8f0; margin-bottom:15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
-            <div style="font-size:18px; font-weight:900; color:#0f172a; margin-bottom:12px; border-bottom: 2px solid #cbd5e1; padding-bottom: 8px;">
+        <div style="background:#f8fafc; padding:10px 14px; border-radius:10px; border:2px solid #e2e8f0; margin-bottom:4px; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
+            <div style="font-size:15.5px; font-weight:900; color:#0f172a; margin-bottom:6px; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 4px;">
                 📅 {ym.year}년 {ym.month}월 요약본 {month_badge}
             </div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
-                <div style="text-align:center;"><div style="font-size:13px; color:#64748b; font-weight:bold;">총 견적</div><div style="font-size:22px; font-weight:900; color:#2563eb;">{t_quotes}건</div></div>
-                <div style="text-align:center;"><div style="font-size:13px; color:#64748b; font-weight:bold;">전체 TM 진행률</div><div style="font-size:22px; font-weight:900; color:#dc2626;">{t_tm_rate:.1f}%</div></div>
-                <div style="text-align:center;"><div style="font-size:13px; color:#64748b; font-weight:bold;">계약 완료(율)</div><div style="font-size:20px; font-weight:900; color:#10b981;">{t_contract}건 <span style="font-size:14px;">({t_cont_rate:.1f}%)</span></div></div>
+            <div style="display:flex; justify-content:space-around; margin-bottom:6px;">
+                <div style="text-align:center;"><div style="font-size:12px; color:#64748b; font-weight:bold;">총 견적</div><div style="font-size:19px; font-weight:900; color:#2563eb;">{t_quotes}건</div></div>
+                <div style="text-align:center;"><div style="font-size:12px; color:#64748b; font-weight:bold;">전체 TM 진행률</div><div style="font-size:19px; font-weight:900; color:#dc2626;">{t_tm_rate:.1f}%</div></div>
+                <div style="text-align:center;"><div style="font-size:12px; color:#64748b; font-weight:bold;">계약 완료(율)</div><div style="font-size:18px; font-weight:900; color:#10b981;">{t_contract}건 <span style="font-size:13px;">({t_cont_rate:.1f}%)</span></div></div>
             </div>
-            <div style="font-size:15px; color:#334155; text-align:center; background:#e2e8f0; border-radius:8px; padding:10px; margin-top: 8px;">
-                <b style="color:#0f172a; font-size:16px;">✔️ 세부 진행건수</b> &nbsp;👉&nbsp;
-                1차 완료 <span style="font-size:18px; font-weight:900; color:#2563eb;">{t_tm1}</span>건 &nbsp;|&nbsp; 
-                2차 완료 <span style="font-size:18px; font-weight:900; color:#10b981;">{t_tm2}</span>건 &nbsp;|&nbsp; 
-                3차 완료 <span style="font-size:18px; font-weight:900; color:#8b5cf6;">{t_tm3}</span>건
+            <div style="font-size:13.5px; color:#334155; text-align:center; background:#e2e8f0; border-radius:6px; padding:6px;">
+                <b style="color:#0f172a;">✔️ 세부 진행</b> &nbsp;👉&nbsp;
+                1차 <span style="font-size:15px; font-weight:900; color:#2563eb;">{t_tm1}</span>건 &nbsp;|&nbsp; 
+                2차 <span style="font-size:15px; font-weight:900; color:#10b981;">{t_tm2}</span>건 &nbsp;|&nbsp; 
+                3차 <span style="font-size:15px; font-weight:900; color:#8b5cf6;">{t_tm3}</span>건
             </div>
         </div>
         """, unsafe_allow_html=True)
 
 # -------------------------------------------------------------
-# 🔒 총괄관리자 전용: 상권(충청팀/호남팀) 및 대리점별 원형(도넛) 관리지표 현황판
+# 🔒 총괄관리자 전용: 상권(충청팀/호남팀) 및 대리점별 컴팩트 도넛 현황판
 # -------------------------------------------------------------
 if is_master:
-    st.markdown("<div style='margin-top: 8px;'></div>", unsafe_allow_html=True)
     r_head1, r_head2 = st.columns([6.5, 3.5])
     curr_opt_lbl = f"📅 당월 ({curr_period.year}년 {curr_period.month}월)"
     prev_opt_lbl = f"⏮️ 전월 ({prev_period.year}년 {prev_period.month}월)"
     
     with r_head1:
         st.markdown("""
-        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-top:4px;">
-            <span style="font-size:20px; font-weight:900; color:#0f172a;">🎯 상권·대리점별 견적 관리 현황판</span>
-            <span style="font-size:12px; font-weight:800; color:#475569; background:#f1f5f9; padding:4px 10px; border-radius:20px; border:1px solid #cbd5e1;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding-top:4px;">
+            <span style="font-size:17px; font-weight:900; color:#0f172a;">🎯 상권·대리점별 견적 관리 현황판</span>
+            <span style="font-size:11.5px; font-weight:800; color:#475569; background:#f1f5f9; padding:3px 9px; border-radius:20px; border:1px solid #cbd5e1;">
                 🔴 바깥 링: TM 진행률(%) &nbsp;|&nbsp; 🟢 안쪽 링: 계약 완료율(%) &nbsp;|&nbsp; ⚫ 중앙: 총 견적건
             </span>
         </div>
@@ -506,7 +552,6 @@ if is_master:
         
     target_board_period = curr_period if sel_board_month == curr_opt_lbl else prev_period
     
-    # 우측 상단 인원 필터와 무관하게 전체 대리점 현황 비교를 위해 원본 전체 데이터 사용
     full_df = st.session_state['data'].copy()
     full_dates = pd.to_datetime(full_df['상담일'], errors='coerce')
     full_valid = full_dates.notna()
@@ -528,51 +573,49 @@ if is_master:
 
     def make_donut_card_html(dealer_nm, sub_df, accent_color):
         q_cnt, tm_cnt, tm_rt, c_cnt, c_rt = calc_group_stats(sub_df)
-        # SVG 원 둘레: 바깥 링(r=56 -> 351.86), 안쪽 링(r=41 -> 257.61)
-        c_outer = 351.86
-        c_inner = 257.61
+        c_outer = 301.59  # r=48
+        c_inner = 219.91  # r=35
         tm_dash = min(max(tm_rt, 0.0), 100.0) / 100.0 * c_outer
         cont_dash = min(max(c_rt, 0.0), 100.0) / 100.0 * c_inner
         
         return f"""
-        <div class="dealer-donut-card" style="border-top: 5px solid {accent_color};">
+        <div class="dealer-donut-card" style="border-top: 4px solid {accent_color};">
             <div class="dealer-card-title">🏢 {dealer_nm} 대리점</div>
-            <div style="display:flex; justify-content:center; align-items:center; margin: 4px 0;">
-                <svg width="136" height="136" viewBox="0 0 140 140">
-                    <circle cx="70" cy="70" r="56" fill="none" stroke="#fee2e2" stroke-width="11" />
-                    <circle cx="70" cy="70" r="56" fill="none" stroke="#ef4444" stroke-width="11"
+            <div style="display:flex; justify-content:center; align-items:center; margin: 2px 0;">
+                <svg width="112" height="112" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="48" fill="none" stroke="#fee2e2" stroke-width="9.5" />
+                    <circle cx="60" cy="60" r="48" fill="none" stroke="#ef4444" stroke-width="9.5"
                             stroke-dasharray="{tm_dash:.1f} {c_outer:.1f}" stroke-linecap="round"
-                            transform="rotate(-90 70 70)" />
-                    <circle cx="70" cy="70" r="41" fill="none" stroke="#d1fae5" stroke-width="11" />
-                    <circle cx="70" cy="70" r="41" fill="none" stroke="#10b981" stroke-width="11"
+                            transform="rotate(-90 60 60)" />
+                    <circle cx="60" cy="60" r="35" fill="none" stroke="#d1fae5" stroke-width="9.5" />
+                    <circle cx="60" cy="60" r="35" fill="none" stroke="#10b981" stroke-width="9.5"
                             stroke-dasharray="{cont_dash:.1f} {c_inner:.1f}" stroke-linecap="round"
-                            transform="rotate(-90 70 70)" />
-                    <text x="70" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">총 견적</text>
-                    <text x="70" y="85" text-anchor="middle" font-size="20" font-weight="900" fill="#0f172a">{q_cnt}건</text>
+                            transform="rotate(-90 60 60)" />
+                    <text x="60" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">총 견적</text>
+                    <text x="60" y="73" text-anchor="middle" font-size="17" font-weight="900" fill="#0f172a">{q_cnt}건</text>
                 </svg>
             </div>
             <div class="metric-badge-row">
                 <div class="metric-pill-tm">
-                    <span style="color:#991b1b; font-weight:800;">📞 TM 진행률</span>
-                    <span style="color:#dc2626; font-weight:900; font-size:15px;">{tm_rt:.1f}% <span style="font-size:11px; color:#64748b;">({tm_cnt}건)</span></span>
+                    <span style="color:#991b1b; font-weight:800;">📞 TM진행</span>
+                    <span style="color:#dc2626; font-weight:900; font-size:13.5px;">{tm_rt:.1f}% <span style="font-size:10.5px; color:#64748b;">({tm_cnt}건)</span></span>
                 </div>
                 <div class="metric-pill-cont">
-                    <span style="color:#065f46; font-weight:800;">🤝 계약 완료율</span>
-                    <span style="color:#059669; font-weight:900; font-size:15px;">{c_rt:.1f}% <span style="font-size:11px; color:#64748b;">({c_cnt}건)</span></span>
+                    <span style="color:#065f46; font-weight:800;">🤝 계약율</span>
+                    <span style="color:#059669; font-weight:900; font-size:13.5px;">{c_rt:.1f}% <span style="font-size:10.5px; color:#64748b;">({c_cnt}건)</span></span>
                 </div>
             </div>
         </div>
         """
 
-    # 1) 충청팀 (둔산, 세종, 목포, 충주)
     cc_dealers = ["둔산", "세종", "목포", "충주"]
     cc_df = board_df[board_df['대리점명'].isin(cc_dealers)] if not board_df.empty else pd.DataFrame()
     cc_q, cc_tm, cc_tm_rt, cc_c, cc_c_rt = calc_group_stats(cc_df)
     
     st.markdown(f"""
     <div class="region-banner-blue">
-        <div style="font-size:17px; font-weight:900;">🟦 충청팀 통합 관리지표 <span style="font-size:13px; font-weight:600; color:#bfdbfe; margin-left:6px;">(둔산 · 세종 · 목포 · 충주)</span></div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="font-size:15px; font-weight:900;">🟦 충청팀 통합 관리지표 <span style="font-size:12px; font-weight:600; color:#bfdbfe; margin-left:4px;">(둔산 · 세종 · 목포 · 충주)</span></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <span class="region-summary-pill">총 견적 {cc_q}건</span>
             <span class="region-summary-pill" style="background:rgba(239,68,68,0.28); border-color:#fca5a5;">TM 진행률 {cc_tm_rt:.1f}% ({cc_tm}건)</span>
             <span class="region-summary-pill" style="background:rgba(16,185,129,0.28); border-color:#6ee7b7;">계약 완료율 {cc_c_rt:.1f}% ({cc_c}건)</span>
@@ -586,15 +629,14 @@ if is_master:
         with cc_cols[i]:
             st.markdown(make_donut_card_html(d_nm, d_sub, "#2563eb"), unsafe_allow_html=True)
 
-    # 2) 호남팀 (광양, 익산, 여수)
     hn_dealers = ["광양", "익산", "여수"]
     hn_df = board_df[board_df['대리점명'].isin(hn_dealers)] if not board_df.empty else pd.DataFrame()
     hn_q, hn_tm, hn_tm_rt, hn_c, hn_c_rt = calc_group_stats(hn_df)
     
     st.markdown(f"""
     <div class="region-banner-green">
-        <div style="font-size:17px; font-weight:900;">🟩 호남팀 통합 관리지표 <span style="font-size:13px; font-weight:600; color:#a7f3d0; margin-left:6px;">(광양 · 익산 · 여수)</span></div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="font-size:15px; font-weight:900;">🟩 호남팀 통합 관리지표 <span style="font-size:12px; font-weight:600; color:#a7f3d0; margin-left:4px;">(광양 · 익산 · 여수)</span></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <span class="region-summary-pill">총 견적 {hn_q}건</span>
             <span class="region-summary-pill" style="background:rgba(239,68,68,0.28); border-color:#fca5a5;">TM 진행률 {hn_tm_rt:.1f}% ({hn_tm}건)</span>
             <span class="region-summary-pill" style="background:rgba(16,185,129,0.28); border-color:#6ee7b7;">계약 완료율 {hn_c_rt:.1f}% ({hn_c}건)</span>
@@ -610,39 +652,40 @@ if is_master:
 
 st.markdown("---")
 
-if is_master and 'selected_hc' in st.session_state and st.session_state['selected_hc'] != "🌟 전체보기 (모든 영업사원)":
-    if "통합 조회" in st.session_state['selected_hc']:
-        region_name = st.session_state['selected_hc'].split("[")[1].split("]")[0]
-        st.markdown(f"<h3>견적 및 TM 목록 <span style='color: #0369a1; font-size: 20px; background-color: #e0f2fe; padding: 4px 12px; border-radius: 8px; border: 2px solid #7dd3fc; margin-left: 8px; vertical-align: middle;'>👉 현재 선택: 🌍 [{region_name}] 통합 조회 중</span></h3>", unsafe_allow_html=True)
-    elif "대리점 전체보기" in st.session_state['selected_hc']:
-        dealer_name = st.session_state['selected_hc'].split("[")[1].split("]")[0]
-        st.markdown(f"<h3>견적 및 TM 목록 <span style='color: #0369a1; font-size: 20px; background-color: #e0f2fe; padding: 4px 12px; border-radius: 8px; border: 2px solid #7dd3fc; margin-left: 8px; vertical-align: middle;'>👉 현재 선택: 🏢 [{dealer_name}] 대리점 전체 조회 중</span></h3>", unsafe_allow_html=True)
-    else:
-        sel_name = st.session_state['selected_hc'].replace("👤 ", "").split(" (")[0]
-        sel_id = next((k for k, v in HC_DB.items() if v['name'] == sel_name), "알수없음")
-        st.markdown(f"<h3>견적 및 TM 목록 <span style='color: #0369a1; font-size: 20px; background-color: #e0f2fe; padding: 4px 12px; border-radius: 8px; border: 2px solid #7dd3fc; margin-left: 8px; vertical-align: middle;'>👉 현재 선택: 👤 {sel_name} (사번: {sel_id})</span></h3>", unsafe_allow_html=True)
-else:
-    if is_master: st.markdown(f"<h3>견적 및 TM 목록 <span style='color: #0369a1; font-size: 20px; background-color: #e0f2fe; padding: 4px 12px; border-radius: 8px; border: 2px solid #7dd3fc; margin-left: 8px; vertical-align: middle;'>👉 현재 선택: 🌟 모든 영업사원 통합</span></h3>", unsafe_allow_html=True)
-    else: st.subheader("견적 및 TM 목록")
-
-# 🚀 [업데이트] 관리자에게만 필터를 보여주고 엑셀 다운로드 버튼 배치
+# -------------------------------------------------------------
+# 🔎 상세 견적 목록 상단 타이틀 + 대리점 필터 연동
+# -------------------------------------------------------------
 display_df = my_df.copy()
 
-col_empty, col_download = st.columns([4, 1])
+# 상세 목록 전용 대리점 필터 사전 반영 (엑셀 다운로드 및 퀵 업로더와 100% 동기화)
+dealer_quick_opts = ["🌟 전체", "둔산", "세종", "목포", "충주", "광양", "익산", "여수"]
+if st.session_state.get('table_dealer_filter') not in dealer_quick_opts:
+    st.session_state['table_dealer_filter'] = "🌟 전체"
+
+active_dealer_filter = st.session_state['table_dealer_filter'] if is_master else "🌟 전체"
+if is_master and active_dealer_filter != "🌟 전체":
+    display_df = display_df[display_df['대리점명'] == active_dealer_filter]
+
+col_list_title, col_download = st.columns([4, 1])
+with col_list_title:
+    if is_master:
+        badge_txt = f"🏢 [{active_dealer_filter}] 대리점 필터 적용 중" if active_dealer_filter != "🌟 전체" else (
+            st.session_state['selected_hc'] if st.session_state.get('selected_hc') != "🌟 전체보기 (모든 영업사원)" else "🌟 모든 영업사원 통합"
+        )
+        st.markdown(f"<h3>견적 및 TM 목록 <span style='color: #0369a1; font-size: 16px; background-color: #e0f2fe; padding: 3px 10px; border-radius: 8px; border: 1.5px solid #7dd3fc; margin-left: 8px; vertical-align: middle;'>👉 현재 선택: {badge_txt} ({len(display_df)}건)</span></h3>", unsafe_allow_html=True)
+    else:
+        st.subheader("견적 및 TM 목록")
 
 with col_download:
     if not display_df.empty:
-        # 한글 깨짐 방지를 위해 utf-8-sig로 인코딩한 CSV 생성
         csv_data = display_df.to_csv(index=False).encode('utf-8-sig')
-        
         if is_master:
-            file_title = "관리자_전체및필터조회"
+            file_title = f"관리자_{active_dealer_filter.replace('🌟 ', '')}"
             btn_label = "📥 현재 화면 엑셀 다운로드"
         else:
             file_title = f"{my_name}_내견적조회"
             btn_label = "📥 내 견적 엑셀 다운로드"
             
-        st.markdown("<div style='margin-top: 10px;'></div>", unsafe_allow_html=True)
         st.download_button(
             label=btn_label,
             data=csv_data,
@@ -655,7 +698,7 @@ col_add, col_up = st.columns([1, 1])
 
 with col_add:
     with st.expander("➕ 한샘 시스템 복사해서 새 견적 추가", expanded=True):
-        st.text_area("텍스트를 붙여넣으세요", height=150, key="raw_input_area", label_visibility="collapsed")
+        st.text_area("텍스트를 붙여넣으세요", height=115, key="raw_input_area", label_visibility="collapsed")
         st.button("🚀 견적 추가 및 시트 저장", on_click=add_quotes_callback, use_container_width=True)
 
 with col_up:
@@ -671,7 +714,6 @@ with col_up:
             u3, u4 = st.columns([2, 1])
             with u3: uploaded_img = st.file_uploader("사진 선택", type=['jpg', 'jpeg', 'png'], label_visibility="collapsed", key=f"f_{st.session_state['uploader_key']}")
             with u4:
-                st.markdown("<div style='margin-top:2px;'></div>", unsafe_allow_html=True)
                 if st.button("📤 사진 즉시 업로드", use_container_width=True, type="primary"):
                     if sel_quote == "--- 견적을 선택하세요 ---" or not uploaded_img: st.warning("견적 선택 및 사진을 올려주세요!")
                     else:
@@ -684,10 +726,30 @@ with col_up:
                                     st.success("업로드 완료!"); st.session_state['uploader_key'] += 1; st.rerun()
                                 else: st.error("시트 저장 실패.")
         else:
-            st.info("먼저 견적을 등록해주세요!")
+            st.info("표시할 견적이 없습니다.")
 
 if st.session_state['success_msg']: st.success(st.session_state['success_msg']); st.session_state['success_msg'] = ""
 if st.session_state['warning_msg']: st.warning(st.session_state['warning_msg']); st.session_state['warning_msg'] = ""
+
+# -------------------------------------------------------------
+# 🏢 상세 견적 목록 전용 대리점 원클릭 필터 바 (시인성 강조)
+# -------------------------------------------------------------
+if is_master:
+    st.markdown("""
+    <div class="dealer-filter-highlight">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-size:14.5px; font-weight:900; color:#1e3a8a;">🔎 상세 견적 목록 — 대리점 퀵 필터 (클릭 시 아래 표 즉시 전환)</span>
+            <span style="font-size:12px; font-weight:700; color:#2563eb;">충청(둔산·세종·목포·충주) / 호남(광양·익산·여수)</span>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+    st.radio(
+        "상세 목록 대리점 필터",
+        options=dealer_quick_opts,
+        horizontal=True,
+        key="table_dealer_filter",
+        label_visibility="collapsed"
+    )
 
 if not display_df.empty:
     alert_list = []
@@ -710,11 +772,11 @@ col_order = ["선택/삭제", "상담일", "상담번호", "HC명", "대리점�
 if not display_df.empty:
     action_placeholder = st.empty()
     
-    col_banner, col_check = st.columns([3, 1])
+    col_banner, col_check = st.columns([3.2, 0.8])
     with col_banner:
-        st.markdown("<div style='margin-top: 5px;' class='table-header-banner'>상세 견적 목록 (수정 후 바로 위쪽의 '저장' 버튼을 꼭 눌러주세요!)</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='margin-top: 2px;' class='table-header-banner'><span>상세 견적 목록 — 총 {len(display_df)}건 (수정 후 위쪽 '2번 최종 저장' 버튼을 꼭 눌러주세요!)</span></div>", unsafe_allow_html=True)
     with col_check:
-        st.markdown("<div style='margin-top: 15px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='margin-top: 8px;'></div>", unsafe_allow_html=True)
         select_all = st.checkbox("✅ 현재 목록 전체 선택", key=f"sel_all_{st.session_state['uploader_key']}")
         if select_all:
             display_df['선택/삭제'] = True
@@ -743,7 +805,7 @@ if not display_df.empty:
         "계약완료": st.column_config.CheckboxColumn("계약완료", width="small"), 
         "계약완료금액": st.column_config.NumberColumn("최종계약액", format="%,d", width="small"),
         "상담메모": st.column_config.TextColumn("상담메모", width="medium")
-    }, hide_index=True, use_container_width=True, height=550) 
+    }, hide_index=True, use_container_width=True, height=520) 
     
     with action_placeholder.container():
         action_col2, action_col3 = st.columns([1, 1])
@@ -759,7 +821,7 @@ if not display_df.empty:
                     else: 
                         st.warning("삭제할 항목을 먼저 체크해 주세요!")
             else:
-                st.markdown(f"<div style='background-color:#fee2e2; border: 2px solid #ef4444; padding:8px; border-radius:8px; color:#b91c1c; font-weight:900; text-align:center; margin-bottom:8px;'>⚠️ 정말 {len(st.session_state['to_del_list'])}건을 영구 삭제하시겠습니까? (이 작업은 되돌릴 수 없습니다!)</div>", unsafe_allow_html=True)
+                st.markdown(f"<div style='background-color:#fee2e2; border: 2px solid #ef4444; padding:6px; border-radius:8px; color:#b91c1c; font-weight:900; text-align:center; margin-bottom:6px;'>⚠️ 정말 {len(st.session_state['to_del_list'])}건을 영구 삭제하시겠습니까? (되돌릴 수 없습니다!)</div>", unsafe_allow_html=True)
                 del_c1, del_c2 = st.columns(2)
                 with del_c1:
                     st.markdown('<span class="red-btn"></span>', unsafe_allow_html=True)
@@ -793,3 +855,5 @@ if not display_df.empty:
                         st.success("안전하게 전체 수정사항이 덮어쓰기 되었습니다!")
                         st.session_state['uploader_key'] += 1
                         st.rerun()
+else:
+    st.info("선택한 조건에 해당하는 견적 데이터가 없습니다.")
