@@ -103,12 +103,12 @@ css_styles = [
     ".summary-box-prev { background: #e0f2fe; color: #0f172a; padding: 14px 16px; border-radius: 10px; border: 1.5px solid #7dd3fc; border-left: 6px solid #1d4ed8; box-shadow: 0 3px 10px rgba(30,58,138,0.08); min-height: 124px; height: 100%; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; overflow: hidden; }",
     ".sum-main-line { display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size: 14px; font-weight: 900; line-height: 1.45; word-break: keep-all; }",
     ".sum-sub-line { display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size: 13px; font-weight: 900; line-height: 1.45; margin-top: 7px; padding-left: 2px; word-break: keep-all; }",
-    ".section-card { border-radius: 10px; padding: 10px 14px; margin: 6px 0; box-shadow: 0 2px 6px rgba(0,0,0,0.05); box-sizing: border-box; }",
-    ".sub-split-card { background: #f1f5f9; border: 1.5px solid #93c5fd; border-left: 5px solid #2563eb; border-radius: 10px; padding: 11px 14px; height: 100%; box-shadow: 0 2px 5px rgba(15,23,42,0.05); }",
-    ".pkg-kpi-card { background: #ffffff; border: 1.5px solid #cbd5e1; border-left: 5px solid #1d4ed8; border-radius: 10px; padding: 12px 14px; min-height: 132px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; box-shadow: 0 2px 6px rgba(15,23,42,0.05); }",
-    ".pkg-combo-card { background: #f8fafc; border: 1.5px solid #93c5fd; border-top: 4px solid #1e3a8a; border-radius: 10px; padding: 11px 13px; min-height: 114px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; box-shadow: 0 2px 5px rgba(15,23,42,0.05); }",
-    ".rank-card { background: #ffffff; border: 1.5px solid #cbd5e1; border-top: 4px solid #1e3a8a; border-radius: 10px; padding: 12px 14px; height: 100%; box-shadow: 0 2px 6px rgba(15,23,42,0.05); }",
-    ".wk-sector-card { background: #eff6ff; border: 1.5px solid #93c5fd; border-left: 5px solid #1d4ed8; border-radius: 10px; padding: 11px 14px; min-height: 118px; height: 100%; display: flex; flex-direction: column; justify-content: flex-start; box-shadow: 0 2px 5px rgba(30,58,138,0.06); }",
+    ".section-card { border-radius: 10px; padding: 10px 14px; margin: 6px 0; box-shadow: 0 2px 6px rgba(0,0,0,0.05); box-sizing: border-box; word-break: keep-all; }",
+    ".sub-split-card { background: #f1f5f9; border: 1.5px solid #93c5fd; border-left: 5px solid #2563eb; border-radius: 10px; padding: 11px 14px; height: 100%; box-shadow: 0 2px 5px rgba(15,23,42,0.05); word-break: keep-all; }",
+    ".pkg-kpi-card { background: #ffffff; border: 1.5px solid #cbd5e1; border-left: 5px solid #1d4ed8; border-radius: 10px; padding: 12px 14px; min-height: 132px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; box-shadow: 0 2px 6px rgba(15,23,42,0.05); word-break: keep-all; }",
+    ".pkg-combo-card { background: #f8fafc; border: 1.5px solid #93c5fd; border-top: 4px solid #1e3a8a; border-radius: 10px; padding: 11px 13px; min-height: 114px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; box-shadow: 0 2px 5px rgba(15,23,42,0.05); word-break: keep-all; }",
+    ".rank-card { background: #ffffff; border: 1.5px solid #cbd5e1; border-top: 4px solid #1e3a8a; border-radius: 10px; padding: 12px 14px; height: 100%; box-shadow: 0 2px 6px rgba(15,23,42,0.05); word-break: keep-all; }",
+    ".wk-sector-card { background: #eff6ff; border: 1.5px solid #93c5fd; border-left: 5px solid #1d4ed8; border-radius: 10px; padding: 11px 14px; min-height: 118px; height: 100%; display: flex; flex-direction: column; justify-content: flex-start; box-shadow: 0 2px 5px rgba(30,58,138,0.06); word-break: keep-all; }",
     ".cat1-strip { height: 4px; border-radius: 4px; background: #2563eb; margin-bottom: 4px; }",
     ".cat1-strip-active { height: 4px; border-radius: 4px; background: #dc2626; margin-bottom: 4px; }",
     ".sub-pick-lbl { font-size: 12.5px; font-weight: 900; color: #1e3a8a; padding-top: 9px; white-space: nowrap; }",
@@ -1805,7 +1805,6 @@ if cur_screen == "PROD":
         ])
 
     def _find_ae_biz_col_index(uniq_headers):
-        # 충청호남 로우 기준 AE열(인덱스 30, '모델 개발조직' / '모델 개발조직(상품기획)') 우선 탐색
         for i, h in enumerate(uniq_headers):
             h_clean = re.sub(r'\s+', '', str(h))
             if '모델개발조직' in h_clean or '개발조직' in h_clean:
@@ -1909,7 +1908,6 @@ if cur_screen == "PROD":
         set_mgrp = _col_str_safe(df, '세트 모델그룹명', 24)
         set_mname = _col_str_safe(df, '세트 모델명', 25)
 
-        # AE열(인덱스 30, '모델 개발조직') 기준 ON 판정 (공란 ''은 안전하게 False 처리)
         biz_idx = _find_ae_biz_col_index(uniq_headers)
         if biz_idx >= 0:
             biz_s = df.iloc[:, biz_idx].astype(str).str.strip().replace(['nan', 'None', '<NA>'], '')
@@ -2149,7 +2147,7 @@ if cur_screen == "PROD":
                    'is_on_biz', 'is_on_order', 'is_joy_desk', 'is_basic_grp', 'is_sig_grp', 'is_milan_wardrobe']]
 
     @st.cache_data(ttl=600, show_spinner=False)
-    def fetch_product_bundle_v12(has_client):
+    def fetch_product_bundle_v13(has_client):
         info = {"tabs": [], "c_raw_rows": 0, "s_raw_rows": 0, "pc_rows": 0, "ps_rows": 0, "err": ""}
         if not has_client or not client:
             info["err"] = "client 없음"
@@ -2175,7 +2173,7 @@ if cur_screen == "PROD":
             return _empty_prod_df(), _empty_prod_df(), info
 
     with st.spinner("📦 충청호남팀 상품계약일보 · 상품매출일보 데이터를 불러오는 중입니다..."):
-        df_pc, df_ps, p_diag = fetch_product_bundle_v12(client is not None)
+        df_pc, df_ps, p_diag = fetch_product_bundle_v13(client is not None)
 
     if df_pc.empty and df_ps.empty:
         msg_extra = f" (시트 탭: {', '.join(p_diag['tabs'])})" if p_diag["tabs"] else ""
@@ -2769,16 +2767,16 @@ if cur_screen == "PROD":
 
         on_v, on_q = 0.0, 0.0
         if not scope_curr.empty and 'is_on_biz' in scope_curr.columns:
-            for _, r_on in scope_curr[scope_curr['is_on_biz'].astype(bool)].iterrows():
-                on_v += float(r_on['val_k'])
-                on_q += float(r_on['raw_sq'])
+            on_sub_c = scope_curr[scope_curr['is_on_biz'].astype(bool)]
+            on_v = float(on_sub_c['val_k'].sum()) if not on_sub_c.empty else 0.0
+            on_q = float(on_sub_c['raw_sq'].sum()) if not on_sub_c.empty else 0.0
         on_pct = (on_v / cur_view_v * 100.0) if cur_view_v > 0 else 0.0
 
         on_pv, on_pq = 0.0, 0.0
         if not scope_prev.empty and 'is_on_biz' in scope_prev.columns:
-            for _, r_op in scope_prev[scope_prev['is_on_biz'].astype(bool)].iterrows():
-                on_pv += float(r_op['val_k'])
-                on_pq += float(r_op['raw_sq'])
+            on_sub_p = scope_prev[scope_prev['is_on_biz'].astype(bool)]
+            on_pv = float(on_sub_p['val_k'].sum()) if not on_sub_p.empty else 0.0
+            on_pq = float(on_sub_p['raw_sq'].sum()) if not on_sub_p.empty else 0.0
         on_ppct = (on_pv / prev_view_v * 100.0) if prev_view_v > 0 else 0.0
 
         if dc1 == '🏠 전체 품목':
@@ -2979,21 +2977,21 @@ if cur_screen == "PROD":
                 bc1, bc2 = st.columns([5.8, 6.2])
                 with bc1:
                     st.markdown(
-                        f"<div class='section-card' style='background:#dbeafe;border:1.5px solid #60a5fa;border-left:6px solid #1d4ed8;color:#0f172a;min-height:116px;'>"
+                        f"<div class='section-card' style='background:#dbeafe;border:1.5px solid #60a5fa;border-left:6px solid #1d4ed8;color:#0f172a;min-height:116px;white-space:normal;'>"
                         f"<div style='font-size:14.5px;font-weight:900;color:#1e3a8a;'>★ 시그니처 붙박이장 비중 (수량 기준)</div>"
-                        f"<div style='font-size:18.5px;font-weight:900;color:#1d4ed8;margin-top:5px;'>{sg_pct:.1f}% "
-                        f"<span style='font-size:14px;color:#0f172a;'>({sg_q:,.0f}개 / {b_tot_q:,.0f}개 · {mode_kr}액 {sg_v:,.0f}/{b_tot_v:,.0f})</span></div>"
-                        f"<div style='font-size:13px;font-weight:900;color:#1e3a8a;margin-top:5px;'>"
+                        f"<div style='font-size:18px;font-weight:900;color:#1d4ed8;margin-top:5px;'>{sg_pct:.1f}% "
+                        f"<span style='font-size:13.5px;color:#0f172a;'>({sg_q:,.0f}개 / {b_tot_q:,.0f}개 · {mode_kr}액 {sg_v:,.0f}/{b_tot_v:,.0f})</span></div>"
+                        f"<div style='font-size:12.5px;font-weight:900;color:#1e3a8a;margin-top:5px;'>"
                         f"{prev_short_lbl} {sg_p_pct:.1f}% ({pg['SIG']['q']:,.0f}개) · <span style='color:{q_diff_col};'>{q_diff_lbl}</span></div>"
                         f"</div>",
                         unsafe_allow_html=True
                     )
                 with bc2:
                     st.markdown(
-                        f"<div class='section-card' style='background:#e0f2fe;border:1.5px solid #7dd3fc;border-left:6px solid #0284c7;color:#0f172a;font-size:14px;font-weight:900;line-height:1.65;min-height:116px;'>"
-                        f"• <b>베이직</b>: <b>{bas_q:,.0f}개</b> (<b>{bas_pct:.1f}%</b>) · {mode_kr}액 {bas_v:,.0f}<br>"
-                        f"• <b>밀란</b>: <b>{ml_q:,.0f}개</b> (<b>{ml_pct:.1f}%</b>) · {mode_kr}액 {ml_v:,.0f}<br>"
-                        f"• <b>기타</b>: <b>{oth_q:,.0f}개</b> (<b>{oth_pct:.1f}%</b>) · {mode_kr}액 {oth_v:,.0f}"
+                        f"<div class='section-card' style='background:#e0f2fe;border:1.5px solid #7dd3fc;border-left:6px solid #0284c7;color:#0f172a;font-size:13.5px;font-weight:900;line-height:1.7;min-height:116px;white-space:normal;'>"
+                        f"<div>• <b>베이직(도어포함)</b>: <b>{bas_q:,.0f}개</b> (<b>{bas_pct:.1f}%</b>) · {mode_kr}액 {bas_v:,.0f}</div>"
+                        f"<div>• <b>밀란</b>: <b>{ml_q:,.0f}개</b> (<b>{ml_pct:.1f}%</b>) · {mode_kr}액 {ml_v:,.0f}</div>"
+                        f"<div>• <b>기타(일반·미분류)</b>: <b>{oth_q:,.0f}개</b> (<b>{oth_pct:.1f}%</b>) · {mode_kr}액 {oth_v:,.0f}</div>"
                         f"</div>",
                         unsafe_allow_html=True
                     )
@@ -3964,8 +3962,8 @@ if cur_screen == "PROD":
                 unsafe_allow_html=True
             )
 
-        if dc1 == '학생방' and not is_sales_mode:
-            if not is_emp_selected:
+        if dc1 == '학생방':
+            if not is_emp_selected and not is_sales_mode:
                 jr_all_emp = f_curr[f_curr['room_raw'].astype(str).str.strip() == '자녀방'].copy() if not f_curr.empty else _empty_prod_df()
                 jr_all_emp = jr_all_emp[
                     jr_all_emp['hc'].notna()
