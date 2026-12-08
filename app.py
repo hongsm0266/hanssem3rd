@@ -16,25 +16,6 @@ import calendar
 st.set_page_config(page_title="충청호남팀 VDT / 상품 종합관리", layout="wide")
 SHEET_URL = "https://docs.google.com/spreadsheets/d/1yZdc4BL5CHLwBQ2QGp8zD5_ov7LDKsEcnrONdQvDyHI/edit?gid=1748736055#gid=1748736055"
 
-default_states = {
-    'active_main_screen': "VDT",
-    'p_main_mode_val': "CONTRACT",
-    'view_target': "충청호남팀 전체",
-    'hc_selector': "✨ 인원별 상세 실적 (선택하세요)",
-    'hc_dealer_filter': "전체 대리점",
-    'view_mode': "주간 추이 (최근 8주)",
-    't_amt': True, 't_sales': False, 't_next': False,
-    't_avg': False, 't_wd': False, 't_we': False, 't_walk': False, 't_move': False,
-    't_est': False, 't_cnt': False, 't_rate': False, 't_unit': False,
-    't_onl': False, 't_can': False, 'show_comparison': False,
-    'wow_prev': '전월동일누적분', 'wow_curr': '', 'custom_prev_date': None,
-    'vdt_ref_date': None
-}
-for key, value in default_states.items():
-    if key not in st.session_state:
-        st.session_state[key] = value
-
-metric_toggle_keys = ['t_amt', 't_sales', 't_next', 't_avg', 't_walk', 't_move', 't_est', 't_cnt', 't_rate', 't_unit', 't_onl', 't_can']
 EXCLUDED_HCS = ["장재형", "강지인", "이민호"]
 CUSTOM_RANGE_OPT = "✏️ 기간 직접 선택 (시작일~마감일)"
 
@@ -87,7 +68,7 @@ css_styles = [
     "div[data-testid='stTabs'] div[role='tablist'] { gap: 8px; border-bottom: 2px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 10px; }",
     "div[data-testid='stTabs'] button { font-size: 15px !important; font-weight: 800 !important; color: #334155 !important; background-color: #f1f5f9 !important; border: 1.5px solid #cbd5e1 !important; border-radius: 8px 8px 0 0 !important; padding: 9px 18px !important; cursor: pointer !important; transition: all 0.15s ease !important; }",
     "div[data-testid='stTabs'] button:hover { background-color: #e2e8f0 !important; color: #0f172a !important; border-color: #94a3b8 !important; }",
-    "div[data-testid='stTabs'] button[aria-selected='true'] { color: #1d4ed8 !important; font-weight: 900 !important; background-color: #ffffff !important; border-bottom: 3px solid #1d4ed8 !important; }",
+    "div[data-testid='stTabs'] button[aria-selected='true'] { color: #ffffff !important; background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%) !important; font-weight: 900 !important; border: 1.5px solid #1e3a8a !important; border-bottom: 3px solid #fde047 !important; box-shadow: 0 3px 8px rgba(30,58,138,0.25) !important; }",
     "div[data-testid='stSelectbox'] div[data-baseweb='select'] > div { border: 2px solid #1e293b !important; background-color: #ffffff !important; color: #0f172a !important; font-weight: 900 !important; }",
     "div[data-testid='stSelectbox'] div[data-baseweb='select'] * { color: #0f172a !important; font-weight: 900 !important; }",
     ".vdt-table-container { width: 100%; max-height: 65vh; overflow: auto; border: 1.5px solid #94a3b8; border-radius: 8px; margin-top: 8px; }",
@@ -149,6 +130,42 @@ css_styles = [
     "</style>"
 ]
 st.markdown("".join(css_styles), unsafe_allow_html=True)
+
+today_actual = datetime.now().date()
+p_mon_today = today_actual - timedelta(days=today_actual.weekday())
+last_closed_end_def = p_mon_today - timedelta(days=1)
+last_closed_start_def = last_closed_end_def - timedelta(days=6)
+prev_closed_end_def = last_closed_start_def - timedelta(days=1)
+prev_closed_start_def = prev_closed_end_def - timedelta(days=6)
+
+auto_curr_wk_def = f"▪️ {last_closed_start_def.isocalendar()[1]}주 ({_format_week_span(last_closed_start_def, last_closed_end_def)})"
+auto_prev_wk_def = f"▪️ {prev_closed_start_def.isocalendar()[1]}주 ({_format_week_span(prev_closed_start_def, prev_closed_end_def)})"
+
+default_states = {
+    'active_main_screen': "VDT",
+    'p_main_mode_val': "CONTRACT",
+    'view_target': "충청호남팀 전체",
+    'hc_selector': "✨ 인원별 상세 실적 (선택하세요)",
+    'hc_dealer_filter': "전체 대리점",
+    'view_mode': "주간 추이 (최근 8주)",
+    't_amt': True, 't_sales': False, 't_next': False,
+    't_avg': False, 't_wd': False, 't_we': False, 't_walk': False, 't_move': False,
+    't_est': False, 't_cnt': False, 't_rate': False, 't_unit': False,
+    't_onl': False, 't_can': False, 'show_comparison': False,
+    'wow_prev': auto_prev_wk_def,
+    'wow_curr': auto_curr_wk_def,
+    'vdt_curr_start_dt': last_closed_start_def,
+    'vdt_curr_end_dt': last_closed_end_def,
+    'vdt_prev_start_dt': prev_closed_start_def,
+    'vdt_prev_end_dt': prev_closed_end_def,
+    'custom_prev_date': None,
+    'vdt_ref_date': today_actual
+}
+for key, value in default_states.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
+
+metric_toggle_keys = ['t_amt', 't_sales', 't_next', 't_avg', 't_walk', 't_move', 't_est', 't_cnt', 't_rate', 't_unit', 't_onl', 't_can']
 
 
 def _switch_screen(scr):
@@ -269,7 +286,7 @@ def fetch_sheets():
 
 
 # ==============================================================================
-# 1부: VDT 실적관리 화면 (기존 유지)
+# 1부: VDT 실적관리 화면
 # ==============================================================================
 if cur_screen == "VDT":
     with st.spinner("🚀 최신 일보 데이터를 초고속으로 스캔하고 있습니다..."):
@@ -296,61 +313,11 @@ if cur_screen == "VDT":
     min_date_in_sheet = available_dates[0] if available_dates else None
 
     if st.session_state.get('vdt_ref_date') is None:
-        st.session_state['vdt_ref_date'] = max_date_in_sheet
+        st.session_state['vdt_ref_date'] = today_actual
     if min_date_in_sheet and st.session_state['vdt_ref_date'] < min_date_in_sheet:
         st.session_state['vdt_ref_date'] = min_date_in_sheet
     if st.session_state['vdt_ref_date'] > current_date.date():
         st.session_state['vdt_ref_date'] = current_date.date()
-
-    is_weekly_selected = "▪️" in str(st.session_state.get('wow_curr', ''))
-
-    def _sync_vdt_date_from_top():
-        chosen = st.session_state['vdt_cal_top']
-        st.session_state['vdt_ref_date'] = chosen
-        st.session_state['vdt_cal_inline'] = chosen
-        if "▪️" not in str(st.session_state.get('wow_curr', '')):
-            st.session_state['wow_curr'] = f"[{chosen.month}/{chosen.day}일]당월누적"
-
-    def _sync_vdt_date_from_inline():
-        chosen = st.session_state['vdt_cal_inline']
-        st.session_state['vdt_ref_date'] = chosen
-        st.session_state['vdt_cal_top'] = chosen
-        if "▪️" not in str(st.session_state.get('wow_curr', '')):
-            st.session_state['wow_curr'] = f"[{chosen.month}/{chosen.day}일]당월누적"
-
-    def _on_vdt_curr_change():
-        cur_v = st.session_state.get('wow_curr', '')
-        m_mtd = re.match(r'^\[(\d{1,2})/(\d{1,2})일\]당월누적$', str(cur_v))
-        if m_mtd:
-            mm, dd = int(m_mtd.group(1)), int(m_mtd.group(2))
-            base_y = st.session_state.get('vdt_ref_date', max_date_in_sheet).year
-            last_d = calendar.monthrange(base_y, mm)[1]
-            cand_dt = datetime(base_y, mm, min(dd, last_d)).date()
-            if min_date_in_sheet and cand_dt < min_date_in_sheet:
-                cand_dt = min_date_in_sheet
-            if cand_dt > current_date.date():
-                cand_dt = current_date.date()
-            st.session_state['vdt_ref_date'] = cand_dt
-            st.session_state['vdt_cal_top'] = cand_dt
-            st.session_state['vdt_cal_inline'] = cand_dt
-
-    st.session_state['vdt_cal_top'] = st.session_state['vdt_ref_date']
-    st.session_state['vdt_cal_inline'] = st.session_state['vdt_ref_date']
-
-    c_cal1, c_cal2 = st.columns([10, 2])
-    with c_cal2:
-        st.markdown("<div style='font-size:13px; font-weight:900; color:#1e293b; margin-bottom:4px;'>조회 기준일 선택 📅</div>", unsafe_allow_html=True)
-        selected_date = st.date_input(
-            "기준일",
-            min_value=min_date_in_sheet,
-            max_value=current_date.date(),
-            disabled=is_weekly_selected,
-            key="vdt_cal_top",
-            on_change=_sync_vdt_date_from_top,
-            label_visibility="collapsed"
-        )
-        if is_weekly_selected:
-            st.markdown("<div style='font-size:11px; color:#ef4444; margin-top:2px; font-weight:bold;'>🔒 주간 실적 조회 중 (달력 잠김)</div>", unsafe_allow_html=True)
 
     selected_date = st.session_state['vdt_ref_date']
 
@@ -372,13 +339,16 @@ if cur_screen == "VDT":
     mtd_labels = [curr_mtd_label, prev1_mtd_label, prev2_mtd_label, prevy_mtd_label, custom_mtd_opt_label]
     curr_mtd_options = [curr_mtd_label, prev1_mtd_label, prev2_mtd_label, prevy_mtd_label]
 
-    all_normal_options = list(reversed(trend_labels))
-    curr_options = curr_mtd_options + all_normal_options
+    all_normal_options = list(reversed(trend_labels)) + [CUSTOM_RANGE_OPT]
+    curr_options = list(reversed(trend_labels)) + curr_mtd_options + [CUSTOM_RANGE_OPT]
+
+    def_vdt_curr = auto_curr_wk_def if auto_curr_wk_def in curr_options else (trend_labels[-2] if len(trend_labels) >= 2 else curr_options[0])
+    def_vdt_prev = auto_prev_wk_def if auto_prev_wk_def in all_normal_options else (trend_labels[-3] if len(trend_labels) >= 3 else all_normal_options[0])
 
     if not st.session_state.get('wow_curr') or (str(st.session_state.get('wow_curr')).endswith("당월누적") and st.session_state.get('wow_curr') != curr_mtd_label):
-        st.session_state['wow_curr'] = curr_mtd_label
+        st.session_state['wow_curr'] = def_vdt_curr
     elif st.session_state.get('wow_curr') not in curr_options:
-        st.session_state['wow_curr'] = curr_mtd_label
+        st.session_state['wow_curr'] = def_vdt_curr
 
     custom_prev_dt_val = st.session_state['custom_prev_date']
 
@@ -912,7 +882,13 @@ if cur_screen == "VDT":
             'M': {'hc': trend_hc_m, 'dlr': trend_dlr_m, 'tot': trend_tot_m, 'reg': trend_reg_m},
             'M_WD': {'hc': trend_hc_m_wd, 'dlr': trend_dlr_m_wd, 'tot': trend_tot_m_wd, 'reg': trend_reg_m_wd},
             'M_WE': {'hc': trend_hc_m_we, 'dlr': trend_dlr_m_we, 'tot': trend_tot_m_we, 'reg': trend_reg_m_we},
-            'MTD': {'hc': trend_hc_mtd, 'dlr': trend_dlr_mtd, 'tot': trend_tot_mtd, 'reg': trend_reg_mtd}
+            'MTD': {'hc': trend_hc_mtd, 'dlr': trend_dlr_mtd, 'tot': trend_tot_mtd, 'reg': trend_reg_mtd},
+            'raw_daily': daily_data,
+            'raw_snap': raw_snapshots,
+            'raw_totals': daily_raw_totals,
+            'hc_master': hc_to_dealer_master,
+            'existing_hcs': existing_hcs,
+            'valid_dealers': valid_dealers
         }
         ctw = date_to_target_week.get((eff_selected_date.month, eff_selected_date.day), week_keys[-1] if week_keys else '1주차')
 
@@ -1022,47 +998,64 @@ if cur_screen == "VDT":
 
         def set_view(target):
             st.session_state['view_target'] = target
+            if not str(target).startswith("👤 "):
+                st.session_state['hc_selector'] = "✨ 인원별 상세 실적 (선택하세요)"
+
+        def _clear_vdt_emp_selection():
+            st.session_state['view_target'] = "충청호남팀 전체"
+            st.session_state['hc_selector'] = "✨ 인원별 상세 실적 (선택하세요)"
+
+        def _on_vdt_dealer_filter_change():
+            if str(st.session_state.get('view_target', '')).startswith("👤 "):
+                st.session_state['view_target'] = "충청호남팀 전체"
             st.session_state['hc_selector'] = "✨ 인원별 상세 실적 (선택하세요)"
 
         def on_hc_select():
-            if st.session_state['hc_selector'] != "✨ 인원별 상세 실적 (선택하세요)":
-                st.session_state['view_target'] = st.session_state['hc_selector']
+            sel_h = st.session_state.get('hc_selector', "✨ 인원별 상세 실적 (선택하세요)")
+            if sel_h != "✨ 인원별 상세 실적 (선택하세요)":
+                st.session_state['view_target'] = sel_h
+            elif str(st.session_state.get('view_target', '')).startswith("👤 "):
+                st.session_state['view_target'] = "충청호남팀 전체"
 
         def sync_prev_from_org(): st.session_state['wow_prev'] = st.session_state['wow_prev_org']
-        def sync_curr_from_org():
-            st.session_state['wow_curr'] = st.session_state['wow_curr_org']
-            _on_vdt_curr_change()
+        def sync_curr_from_org(): st.session_state['wow_curr'] = st.session_state['wow_curr_org']
         def sync_prev_from_hc(): st.session_state['wow_prev'] = st.session_state['wow_prev_hc']
-        def sync_curr_from_hc():
-            st.session_state['wow_curr'] = st.session_state['wow_curr_hc']
-            _on_vdt_curr_change()
-        def sync_custom_dt_from_org(): st.session_state['custom_prev_date'] = st.session_state['custom_prev_dt_org']
-        def sync_custom_dt_from_hc(): st.session_state['custom_prev_date'] = st.session_state['custom_prev_dt_hc']
+        def sync_curr_from_hc(): st.session_state['wow_curr'] = st.session_state['wow_curr_hc']
 
         def btn_type(t): return "primary" if st.session_state.get('view_target') == t else "secondary"
 
         def short_period_name(lbl):
-            s = str(lbl).replace("▪️", "").replace("📊", "").replace("🌟", "").replace("📅", "").strip()
+            s = str(lbl).replace("▪️", "").replace("📊", "").replace("🌟", "").replace("📅", "").replace("✏️", "").strip()
             return s.split("(")[0].strip() if "(" in s else s
 
-        st.markdown("#### 💡 **주/월 종합지표 비교 (데이터 비교 선택)**")
+        st.markdown("#### 💡 **주/월 종합지표 비교 (기본: 직전 마감 49주 조회 / 48주 비교)**")
 
         if st.session_state.get('wow_curr') not in curr_options:
-            st.session_state['wow_curr'] = curr_options[0]
+            st.session_state['wow_curr'] = def_vdt_curr
         sel_curr = st.session_state['wow_curr']
 
         prev_options = [prev1_mtd_label, prev2_mtd_label, prevy_mtd_label, custom_mtd_opt_label] if sel_curr in curr_mtd_options else all_normal_options
         if st.session_state.get('wow_prev') not in prev_options:
-            st.session_state['wow_prev'] = prev_options[0]
+            st.session_state['wow_prev'] = def_vdt_prev if def_vdt_prev in prev_options else prev_options[0]
         sel_prev = st.session_state['wow_prev']
 
         st.session_state['wow_curr_org'] = st.session_state['wow_curr_hc'] = sel_curr
         st.session_state['wow_prev_org'] = st.session_state['wow_prev_hc'] = sel_prev
-        st.session_state['custom_prev_dt_org'] = st.session_state['custom_prev_dt_hc'] = st.session_state['custom_prev_date']
-        st.session_state['vdt_cal_inline'] = st.session_state['vdt_ref_date']
+
+        if str(st.session_state.get('view_target', '')).startswith("👤 "):
+            cur_dealer_f = st.session_state.get('hc_dealer_filter', "전체 대리점")
+            valid_hc_names_for_f = [
+                f"👤 {r[('기본정보','대리점','대리점')]} - {r[('기본정보','HC명','HC명')]}"
+                for _, r in final_df.iterrows()
+                if r[('기본정보','HC명','HC명')] not in ["🌟 총계","합계","상권합계"]
+                and r[('기본정보','HC명','HC명')] not in EXCLUDED_HCS
+                and (cur_dealer_f == "전체 대리점" or r[('기본정보','대리점','대리점')] == cur_dealer_f)
+            ]
+            if st.session_state['view_target'] not in valid_hc_names_for_f:
+                st.session_state['view_target'] = "충청호남팀 전체"
+                st.session_state['hc_selector'] = "✨ 인원별 상세 실적 (선택하세요)"
 
         vt = st.session_state['view_target']
-        is_custom_prev_active = (sel_prev == custom_mtd_opt_label)
         is_week_query = ("▪️" in str(sel_curr))
 
         tab_org, tab_hc = st.tabs(["🏢 조직별 비교 (전체·상권·대리점)", "👤 인원별 비교 (영업사원)"])
@@ -1097,10 +1090,12 @@ if cur_screen == "VDT":
                     if tgt_label == "충청호남팀 전체": p_d = trend_pack['M']['tot'][sel_curr]
                     elif tgt_label in ["충청팀 통합", "호남팀 통합"]: p_d = trend_pack['M']['reg'][d_k][sel_curr]
                     else: p_d = trend_pack['M']['dlr'].get(d_k, {}).get(sel_curr, {'amt':0,'sales':0,'est':0,'cnt':0})
-                else:
+                elif sel_curr in mtd_labels:
                     if tgt_label == "충청호남팀 전체": p_d = trend_pack['MTD']['tot'][sel_curr]
                     elif tgt_label in ["충청팀 통합", "호남팀 통합"]: p_d = trend_pack['MTD']['reg'][d_k][sel_curr]
                     else: p_d = trend_pack['MTD']['dlr'].get(d_k, {}).get(sel_curr, {'amt':0,'sales':0,'est':0,'cnt':0})
+                else:
+                    p_d = {'amt':0,'sales':0,'est':0,'cnt':0}
 
                 return float(p_d.get('amt', 0.0)) / 100000.0, float(p_d.get('sales', 0.0)) / 100000.0, float(p_d.get('est', 0.0)), float(p_d.get('cnt', 0.0))
 
@@ -1163,69 +1158,196 @@ if cur_screen == "VDT":
                     st.button(btn_txt, key=f"vdt_kpi_card_{idx_c}", type="primary" if is_sel_c else "secondary", on_click=set_view, args=(item_c["target"],), use_container_width=True)
             st.markdown('</div>', unsafe_allow_html=True)
 
-            if is_custom_prev_active:
-                q_cols = st.columns([1.8, 2.7, 1.6, 3.6, 2.3])
-                with q_cols[0]: st.markdown("<div style='text-align:center; padding-top:26px; font-weight:900; color:#1e293b; font-size:13.5px;'>📅 기간 비교 ➡️</div>", unsafe_allow_html=True)
-                with q_cols[1]:
-                    st.markdown("<div style='font-size:13px; font-weight:900; color:#64748b; margin-bottom:4px;'>⬅️ (비교 대상)</div>", unsafe_allow_html=True)
-                    st.selectbox("비교 기준(조직)", options=prev_options, index=prev_options.index(sel_prev), key="wow_prev_org", on_change=sync_prev_from_org, label_visibility="collapsed")
-                with q_cols[2]:
-                    st.markdown("<div style='font-size:12.5px; font-weight:900; color:#2563eb; margin-bottom:4px;'>📌 비교일 지정</div>", unsafe_allow_html=True)
-                    st.date_input("비교 날짜 지정(조직)", min_value=min_date_in_sheet, max_value=current_date.date(), key="custom_prev_dt_org", on_change=sync_custom_dt_from_org, label_visibility="collapsed")
-                with q_cols[3]:
-                    st.markdown("<div style='font-size:13px; font-weight:900; color:#dc2626; margin-bottom:4px;'>➡️ (조회 기준)</div>", unsafe_allow_html=True)
-                    st.selectbox("조회 기준(조직)", options=curr_options, index=curr_options.index(sel_curr), key="wow_curr_org", on_change=sync_curr_from_org, label_visibility="collapsed")
-                with q_cols[4]:
-                    st.markdown("<div style='font-size:12.5px; font-weight:900; color:#0f172a; margin-bottom:4px;'>📅 조회일 달력</div>", unsafe_allow_html=True)
-                    st.date_input("조회일(조직)", min_value=min_date_in_sheet, max_value=current_date.date(), disabled=is_weekly_selected, key="vdt_cal_inline", on_change=_sync_vdt_date_from_inline, label_visibility="collapsed")
-            else:
-                q_cols = st.columns([1.8, 3.8, 3.8, 2.6])
-                with q_cols[0]: st.markdown("<div style='text-align:center; padding-top:26px; font-weight:900; color:#1e293b; font-size:13.5px;'>📅 기간 비교 ➡️</div>", unsafe_allow_html=True)
-                with q_cols[1]:
-                    st.markdown("<div style='font-size:13px; font-weight:900; color:#64748b; margin-bottom:4px;'>⬅️ (비교 대상)</div>", unsafe_allow_html=True)
-                    st.selectbox("비교 기준(조직)", options=prev_options, index=prev_options.index(sel_prev), key="wow_prev_org", on_change=sync_prev_from_org, label_visibility="collapsed")
-                with q_cols[2]:
-                    st.markdown("<div style='font-size:13px; font-weight:900; color:#dc2626; margin-bottom:4px;'>➡️ (조회 기준)</div>", unsafe_allow_html=True)
-                    st.selectbox("조회 기준(조직)", options=curr_options, index=curr_options.index(sel_curr), key="wow_curr_org", on_change=sync_curr_from_org, label_visibility="collapsed")
-                with q_cols[3]:
-                    st.markdown("<div style='font-size:12.5px; font-weight:900; color:#0f172a; margin-bottom:4px;'>📅 조회일 달력</div>", unsafe_allow_html=True)
-                    st.date_input("조회일(조직)", min_value=min_date_in_sheet, max_value=current_date.date(), disabled=is_weekly_selected, key="vdt_cal_inline", on_change=_sync_vdt_date_from_inline, label_visibility="collapsed")
+            q_cols = st.columns([1.8, 5.1, 5.1])
+            with q_cols[0]:
+                st.markdown("<div style='text-align:center; padding-top:26px; font-weight:900; color:#1e293b; font-size:13.5px;'>📅 기간 비교 ➡️</div>", unsafe_allow_html=True)
+            with q_cols[1]:
+                st.markdown("<div style='font-size:13px; font-weight:900; color:#64748b; margin-bottom:4px;'>⬅️ (비교 대상)</div>", unsafe_allow_html=True)
+                st.selectbox("비교 기준(조직)", options=prev_options, index=prev_options.index(sel_prev), key="wow_prev_org", on_change=sync_prev_from_org, label_visibility="collapsed")
+                if st.session_state['wow_prev_org'] == CUSTOM_RANGE_OPT:
+                    p_d1, p_d2 = st.columns(2)
+                    with p_d1:
+                        st.markdown("<div style='font-size:11.5px;font-weight:800;color:#334155;margin-top:4px;'>비교 시작일</div>", unsafe_allow_html=True)
+                        st.date_input("비교 시작일(조직)", value=st.session_state['vdt_prev_start_dt'], min_value=min_date_in_sheet, max_value=current_date.date(), key="vdt_prev_start_dt", label_visibility="collapsed")
+                    with p_d2:
+                        st.markdown("<div style='font-size:11.5px;font-weight:800;color:#334155;margin-top:4px;'>비교 마감일</div>", unsafe_allow_html=True)
+                        st.date_input("비교 마감일(조직)", value=st.session_state['vdt_prev_end_dt'], min_value=min_date_in_sheet, max_value=current_date.date(), key="vdt_prev_end_dt", label_visibility="collapsed")
+            with q_cols[2]:
+                st.markdown("<div style='font-size:13px; font-weight:900; color:#dc2626; margin-bottom:4px;'>➡️ (조회 기준)</div>", unsafe_allow_html=True)
+                st.selectbox("조회 기준(조직)", options=curr_options, index=curr_options.index(sel_curr), key="wow_curr_org", on_change=sync_curr_from_org, label_visibility="collapsed")
+                if st.session_state['wow_curr_org'] == CUSTOM_RANGE_OPT:
+                    c_d1, c_d2 = st.columns(2)
+                    with c_d1:
+                        st.markdown("<div style='font-size:11.5px;font-weight:800;color:#991b1b;margin-top:4px;'>조회 시작일</div>", unsafe_allow_html=True)
+                        st.date_input("조회 시작일(조직)", value=st.session_state['vdt_curr_start_dt'], min_value=min_date_in_sheet, max_value=current_date.date(), key="vdt_curr_start_dt", label_visibility="collapsed")
+                    with c_d2:
+                        st.markdown("<div style='font-size:11.5px;font-weight:800;color:#991b1b;margin-top:4px;'>조회 마감일</div>", unsafe_allow_html=True)
+                        st.date_input("조회 마감일(조직)", value=st.session_state['vdt_curr_end_dt'], min_value=min_date_in_sheet, max_value=current_date.date(), key="vdt_curr_end_dt", label_visibility="collapsed")
 
         with tab_hc:
             all_hc_rows = [(r[('기본정보','대리점','대리점')], r[('기본정보','HC명','HC명')]) for _, r in final_df.iterrows() if r[('기본정보','HC명','HC명')] not in ["🌟 총계","합계","상권합계"] and r[('기본정보','HC명','HC명')] not in EXCLUDED_HCS]
-            hc_top1, hc_top2 = st.columns([3.5, 8.5])
+            hc_top1, hc_top2, hc_top3 = st.columns([3.0, 7.2, 1.8])
             with hc_top1:
                 st.markdown("<div style='font-size:13px; font-weight:900; color:#1e293b; margin-bottom:4px;'>🏢 소속 대리점 필터</div>", unsafe_allow_html=True)
-                sel_d_filter = st.selectbox("소속 대리점", options=["전체 대리점", "둔산", "세종", "목포", "충주", "광양", "익산", "여수"], key="hc_dealer_filter", label_visibility="collapsed")
+                sel_d_filter = st.selectbox("소속 대리점", options=["전체 대리점", "둔산", "세종", "목포", "충주", "광양", "익산", "여수"], key="hc_dealer_filter", on_change=_on_vdt_dealer_filter_change, label_visibility="collapsed")
             with hc_top2:
-                st.markdown("<div style='font-size:13px; font-weight:900; color:#1d4ed8; margin-bottom:4px;'>👤 영업사원 선택 (선택 시 즉시 지표 및 그래프 전환)</div>", unsafe_allow_html=True)
+                st.markdown("<div style='font-size:13px; font-weight:900; color:#1d4ed8; margin-bottom:4px;'>👤 영업사원 선택 (대리점 변경 시 자동 초기화)</div>", unsafe_allow_html=True)
                 filtered_hl = ["✨ 인원별 상세 실적 (선택하세요)"] + [f"👤 {d_nm} - {h_nm}" for d_nm, h_nm in all_hc_rows if sel_d_filter == "전체 대리점" or d_nm == sel_d_filter]
-                if st.session_state.get('hc_selector') not in filtered_hl: st.session_state['hc_selector'] = filtered_hl[0]
+                if st.session_state.get('hc_selector') not in filtered_hl:
+                    st.session_state['hc_selector'] = filtered_hl[0]
                 st.selectbox("인원선택", options=filtered_hl, key='hc_selector', on_change=on_hc_select, label_visibility="collapsed")
+            with hc_top3:
+                st.markdown("<div style='font-size:12px; font-weight:800; color:transparent; margin-bottom:4px;'>해제</div>", unsafe_allow_html=True)
+                st.button("인원 해제", key="btn_clear_vdt_hc", on_click=_clear_vdt_emp_selection, use_container_width=True)
 
-            hq_cols = st.columns([2.2, 3.1, 1.8, 4.9]) if is_custom_prev_active else st.columns([2.2, 4.9, 4.9])
-            with hq_cols[0]: st.markdown("<div style='text-align:center; padding-top:28px; font-weight:900; color:#1e293b; font-size:14px;'>📅 기간 비교 선택 ➡️</div>", unsafe_allow_html=True)
+            hq_cols = st.columns([1.8, 5.1, 5.1])
+            with hq_cols[0]:
+                st.markdown("<div style='text-align:center; padding-top:26px; font-weight:900; color:#1e293b; font-size:13.5px;'>📅 기간 비교 ➡️</div>", unsafe_allow_html=True)
             with hq_cols[1]:
-                st.markdown("<div style='font-size:14px; font-weight:900; color:#64748b; margin-bottom:4px;'>⬅️ (비교 대상)</div>", unsafe_allow_html=True)
+                st.markdown("<div style='font-size:13px; font-weight:900; color:#64748b; margin-bottom:4px;'>⬅️ (비교 대상)</div>", unsafe_allow_html=True)
                 st.selectbox("비교 기준(인원)", options=prev_options, index=prev_options.index(sel_prev), key="wow_prev_hc", on_change=sync_prev_from_hc, label_visibility="collapsed")
-            if is_custom_prev_active:
-                with hq_cols[2]:
-                    st.markdown("<div style='font-size:13px; font-weight:900; color:#2563eb; margin-bottom:4px;'>📌 비교 기준일 지정</div>", unsafe_allow_html=True)
-                    st.date_input("비교 날짜 지정(인원)", min_value=min_date_in_sheet, max_value=current_date.date(), key="custom_prev_dt_hc", on_change=sync_custom_dt_from_hc, label_visibility="collapsed")
-                with hq_cols[3]:
-                    st.markdown("<div style='font-size:14px; font-weight:900; color:#dc2626; margin-bottom:4px;'>➡️ (조회 기준)</div>", unsafe_allow_html=True)
-                    st.selectbox("조회 기준(인원)", options=curr_options, index=curr_options.index(sel_curr), key="wow_curr_hc", on_change=sync_curr_from_hc, label_visibility="collapsed")
-            else:
-                with hq_cols[2]:
-                    st.markdown("<div style='font-size:14px; font-weight:900; color:#dc2626; margin-bottom:4px;'>➡️ (조회 기준)</div>", unsafe_allow_html=True)
-                    st.selectbox("조회 기준(인원)", options=curr_options, index=curr_options.index(sel_curr), key="wow_curr_hc", on_change=sync_curr_from_hc, label_visibility="collapsed")
+                if st.session_state['wow_prev_hc'] == CUSTOM_RANGE_OPT:
+                    hp_d1, hp_d2 = st.columns(2)
+                    with hp_d1:
+                        st.markdown("<div style='font-size:11.5px;font-weight:800;color:#334155;margin-top:4px;'>비교 시작일</div>", unsafe_allow_html=True)
+                        st.date_input("비교 시작일(인원)", value=st.session_state['vdt_prev_start_dt'], min_value=min_date_in_sheet, max_value=current_date.date(), key="vdt_prev_start_dt_hc", label_visibility="collapsed")
+                    with hp_d2:
+                        st.markdown("<div style='font-size:11.5px;font-weight:800;color:#334155;margin-top:4px;'>비교 마감일</div>", unsafe_allow_html=True)
+                        st.date_input("비교 마감일(인원)", value=st.session_state['vdt_prev_end_dt'], min_value=min_date_in_sheet, max_value=current_date.date(), key="vdt_prev_end_dt_hc", label_visibility="collapsed")
+            with hq_cols[2]:
+                st.markdown("<div style='font-size:13px; font-weight:900; color:#dc2626; margin-bottom:4px;'>➡️ (조회 기준)</div>", unsafe_allow_html=True)
+                st.selectbox("조회 기준(인원)", options=curr_options, index=curr_options.index(sel_curr), key="wow_curr_hc", on_change=sync_curr_from_hc, label_visibility="collapsed")
+                if st.session_state['wow_curr_hc'] == CUSTOM_RANGE_OPT:
+                    hc_d1, hc_d2 = st.columns(2)
+                    with hc_d1:
+                        st.markdown("<div style='font-size:11.5px;font-weight:800;color:#991b1b;margin-top:4px;'>조회 시작일</div>", unsafe_allow_html=True)
+                        st.date_input("조회 시작일(인원)", value=st.session_state['vdt_curr_start_dt'], min_value=min_date_in_sheet, max_value=current_date.date(), key="vdt_curr_start_dt_hc", label_visibility="collapsed")
+                    with hc_d2:
+                        st.markdown("<div style='font-size:11.5px;font-weight:800;color:#991b1b;margin-top:4px;'>조회 마감일</div>", unsafe_allow_html=True)
+                        st.date_input("조회 마감일(인원)", value=st.session_state['vdt_curr_end_dt'], min_value=min_date_in_sheet, max_value=current_date.date(), key="vdt_curr_end_dt_hc", label_visibility="collapsed")
 
         vt, sel_prev, sel_curr = st.session_state['view_target'], st.session_state['wow_prev'], st.session_state['wow_curr']
-        c_dt_disp = st.session_state['custom_prev_date']
-        prev_disp_label = (f"[{c_dt_disp.month}/{c_dt_disp.day}일]지정누적" if c_dt_disp.year == selected_date.year else f"[{c_dt_disp.year%100}.{c_dt_disp.month}/{c_dt_disp.day}일]지정누적") if sel_prev == custom_mtd_opt_label else str(sel_prev)
+
+        def _vdt_range_dates(lbl, is_curr_side=True):
+            if lbl == CUSTOM_RANGE_OPT:
+                sd_v = st.session_state.get('vdt_curr_start_dt' if is_curr_side else 'vdt_prev_start_dt', last_closed_start_def)
+                ed_v = st.session_state.get('vdt_curr_end_dt' if is_curr_side else 'vdt_prev_end_dt', last_closed_end_def)
+                return min(sd_v, ed_v), max(sd_v, ed_v)
+            if lbl in trend_labels:
+                idx_w = trend_labels.index(lbl)
+                return trend_ranges[idx_w][0].date(), trend_ranges[idx_w][1].date()
+            if lbl in month_labels:
+                nums = re.findall(r'\d+', str(lbl))
+                if len(nums) >= 2:
+                    yy, mm = 2000 + int(nums[0]), int(nums[1])
+                    return datetime(yy, mm, 1).date(), datetime(yy, mm, calendar.monthrange(yy, mm)[1]).date()
+            if lbl == curr_mtd_label:
+                return eff_selected_date.replace(day=1), eff_selected_date
+            if lbl == prev1_mtd_label:
+                d = get_prev_month_date(eff_selected_date, 1)
+                return d.replace(day=1), d
+            if lbl == prev2_mtd_label:
+                d = get_prev_month_date(eff_selected_date, 2)
+                return d.replace(day=1), d
+            if lbl == prevy_mtd_label:
+                try: d = datetime(eff_selected_date.year - 1, eff_selected_date.month, eff_selected_date.day).date()
+                except: d = datetime(eff_selected_date.year - 1, eff_selected_date.month, eff_selected_date.day - 1).date()
+                return d.replace(day=1), d
+            return eff_selected_date.replace(day=1), eff_selected_date
+
+        v_ps_d, v_pe_d = _vdt_range_dates(sel_prev, is_curr_side=False)
+        v_cs_d, v_ce_d = _vdt_range_dates(sel_curr, is_curr_side=True)
+
+        prev_disp_label = f"{v_ps_d.strftime('%m.%d')}~{v_pe_d.strftime('%m.%d')}" if sel_prev == CUSTOM_RANGE_OPT else str(sel_prev)
+        curr_disp_label = f"{v_cs_d.strftime('%m.%d')}~{v_ce_d.strftime('%m.%d')}" if sel_curr == CUSTOM_RANGE_OPT else str(sel_curr)
+
+        if vt == "충청호남팀 전체": ct, data_key = "충청호남팀 전체", "tot"
+        elif vt in ["충청팀 통합", "호남팀 통합"]: ct, data_key = vt, ("충청상권" if vt == "충청팀 통합" else "호남상권")
+        elif "대리점" in vt: td = vt.replace(" 대리점", ""); ct, data_key = f"{td} 대리점", td
+        else: thc = vt.replace("👤 ", "").split(" - ")[1]; ct, data_key = f"{thc} 님", thc
+
+        def _calc_vdt_custom_range_dict(sd_x, ed_x):
+            out_d = {'amt':0,'est':0,'cnt':0,'sales':0,'sales_move':0,'prev_carry':0,'amt_move':0,'cnt_move':0,'online':0,'cancel':0}
+            r_daily = trend_pack.get('raw_daily', {})
+            r_snap = trend_pack.get('raw_snap', {})
+            r_tot = trend_pack.get('raw_totals', {})
+            hc_m = trend_pack.get('hc_master', {})
+            ex_hcs = trend_pack.get('existing_hcs', [])
+
+            if vt == "충청호남팀 전체":
+                t_hcs, t_dlrs, is_single = ex_hcs, None, False
+            elif vt in ["충청팀 통합", "호남팀 통합"]:
+                dlrs_r = REGION_MAP["충청상권" if vt == "충청팀 통합" else "호남상권"]
+                t_hcs, t_dlrs, is_single = [h for h in ex_hcs if hc_m.get(h) in dlrs_r], dlrs_r, False
+            elif "대리점" in vt:
+                dlr_one = vt.replace(" 대리점", "").strip()
+                t_hcs, t_dlrs, is_single = [h for h in ex_hcs if hc_m.get(h) == dlr_one], [dlr_one], False
+            else:
+                hc_one = vt.replace("👤 ", "").split(" - ")[-1].strip()
+                t_hcs, t_dlrs, is_single = [hc_one], None, True
+
+            cur_d = sd_x
+            while cur_d <= ed_x:
+                if cur_d in r_daily:
+                    for h_k in t_hcs:
+                        if h_k in r_daily[cur_d]:
+                            dv = r_daily[cur_d][h_k]
+                            out_d['amt'] += dv.get('amt', 0)
+                            out_d['est'] += dv.get('est', 0)
+                            out_d['cnt'] += dv.get('cnt', 0)
+                            out_d['amt_move'] += dv.get('amt_move', 0)
+                            out_d['cnt_move'] += dv.get('cnt_move', 0)
+                cur_d += timedelta(days=1)
+
+            def _snap_range(target_d, min_d):
+                res = {'sales':0,'sales_move':0,'online':0,'cancel':0,'next':0,'next_next':0}
+                if is_single:
+                    h_one = t_hcs[0]
+                    vn = [d for d, hcs in r_snap.items() if d <= target_d and d >= min_d and any('sales' in m for m in hcs.values())]
+                    vo = [d for d, hcs in r_snap.items() if d <= target_d and d >= min_d and any('online' in m for m in hcs.values())]
+                    vm = [d for d, hcs in r_snap.items() if d <= target_d and d >= min_d and any('sales_move' in m for m in hcs.values())]
+                    if vn and h_one in r_snap[max(vn)]:
+                        res['sales'] = r_snap[max(vn)][h_one].get('sales', 0)
+                        res['next'] = r_snap[max(vn)][h_one].get('next', 0)
+                        res['next_next'] = r_snap[max(vn)][h_one].get('next_next', 0)
+                    if vo and h_one in r_snap[max(vo)]:
+                        res['online'] = r_snap[max(vo)][h_one].get('online', 0)
+                        res['cancel'] = r_snap[max(vo)][h_one].get('cancel', 0)
+                    if vm and h_one in r_snap[max(vm)]:
+                        res['sales_move'] = r_snap[max(vm)][h_one].get('sales_move', 0)
+                else:
+                    vn = [d for d, dlrs in r_tot.items() if d <= target_d and d >= min_d and any(v['has_normal'] for v in dlrs.values())]
+                    vo = [d for d, dlrs in r_tot.items() if d <= target_d and d >= min_d and any(v['has_online'] for v in dlrs.values())]
+                    vm = [d for d, dlrs in r_tot.items() if d <= target_d and d >= min_d and any(v.get('has_move_sales') for v in dlrs.values())]
+                    if vn:
+                        for dn_k, vals in r_tot[max(vn)].items():
+                            if t_dlrs is None or dn_k in t_dlrs:
+                                res['sales'] += vals['sales']; res['next'] += vals['next']; res['next_next'] += vals['next_next']
+                    if vo:
+                        for dn_k, vals in r_tot[max(vo)].items():
+                            if t_dlrs is None or dn_k in t_dlrs:
+                                res['online'] += vals['online']; res['cancel'] += vals['cancel']
+                    if vm:
+                        for dn_k, vals in r_tot[max(vm)].items():
+                            if t_dlrs is None or dn_k in t_dlrs:
+                                res['sales_move'] += vals.get('sales_move', 0)
+                return res
+
+            m_s = ed_x.replace(day=1)
+            s_e = _snap_range(ed_x, m_s)
+            s_p = _snap_range(sd_x - timedelta(days=1), m_s)
+            out_d['sales'] = s_e['sales'] - s_p['sales']
+            out_d['sales_move'] = s_e['sales_move'] - s_p['sales_move']
+            out_d['online'] = s_e['online'] - s_p['online']
+            out_d['cancel'] = s_e['cancel'] - s_p['cancel']
+            out_d['next_sales'] = s_e['next'] - s_p['next']
+            return out_d
 
         def get_period_data(label, hc_or_dlr_key, day_filter=None):
             empty_d = {'amt':0,'est':0,'cnt':0,'sales':0,'sales_move':0,'prev_carry':0,'amt_move':0,'cnt_move':0,'online':0,'cancel':0}
+            if label == CUSTOM_RANGE_OPT:
+                sd_u, ed_u = _vdt_range_dates(label, is_curr_side=(label == sel_curr))
+                return _calc_vdt_custom_range_dict(sd_u, ed_u)
             if label in trend_labels:
                 idx = trend_labels.index(label)
                 wk_key = 'W_WD' if day_filter == 'WD' else ('W_WE' if day_filter == 'WE' else 'W')
@@ -1245,11 +1367,6 @@ if cur_screen == "VDT":
                 if "대리점" in vt: return trend_pack['MTD']['dlr'].get(hc_or_dlr_key, {lbl: empty_d for lbl in mtd_labels})[label]
                 return trend_pack['MTD']['hc'].get(hc_or_dlr_key, {lbl: empty_d for lbl in mtd_labels})[label]
             return empty_d
-
-        if vt == "충청호남팀 전체": ct, data_key = "충청호남팀 전체", "tot"
-        elif vt in ["충청팀 통합", "호남팀 통합"]: ct, data_key = vt, ("충청상권" if vt == "충청팀 통합" else "호남상권")
-        elif "대리점" in vt: td = vt.replace(" 대리점", ""); ct, data_key = f"{td} 대리점", td
-        else: thc = vt.replace("👤 ", "").split(" - ")[1]; ct, data_key = f"{thc} 님", thc
 
         def td_cell(val, p_val, is_unit=False, is_rate=False, is_sub=False):
             delta = val - p_val
@@ -1333,7 +1450,7 @@ if cur_screen == "VDT":
         </table>
         '''
         reps = {
-            "{CT}": ct, "{SEL_PREV}": prev_disp_label, "{SEL_CURR}": str(sel_curr),
+            "{CT}": ct, "{SEL_PREV}": prev_disp_label, "{SEL_CURR}": curr_disp_label,
             "{TD_PA}": td_val(pa, border_r="1px dashed #94a3b8"), "{TD_PW}": td_val(pw, is_sub=True), "{TD_PM}": td_val(pm, is_sub=True),
             "{DISP_PCARRY}": closed_cell if prev_is_week else td_val(p_carry, bg='#fef3c7'),
             "{DISP_PS}": closed_cell if prev_is_week else td_val(ps, border_r="1px dashed #94a3b8"),
@@ -1375,7 +1492,7 @@ if cur_screen == "VDT":
                 st.session_state[k_m] = False
             st.session_state['show_comparison'] = False
 
-        prev_short, curr_short = short_period_name(prev_disp_label), short_period_name(sel_curr)
+        prev_short, curr_short = short_period_name(prev_disp_label), short_period_name(curr_disp_label)
         t_c1, t_c2, t_c3 = st.columns([4.8, 4.0, 1.2])
         with t_c1:
             badge = ""
@@ -1588,7 +1705,7 @@ if cur_screen == "VDT":
 
 
 # ==============================================================================
-# 2부: 충청호남팀 상품 종합관리 화면 (영업3부 최종 튜닝 이식 + 충청호남 로우 매핑)
+# 2부: 충청호남팀 상품 종합관리 화면
 # ==============================================================================
 if cur_screen == "PROD":
     PROD_CAT1_8 = [
@@ -1688,6 +1805,7 @@ if cur_screen == "PROD":
         ])
 
     def _find_ae_biz_col_index(uniq_headers):
+        # 충청호남 로우 기준 AE열(인덱스 30, '모델 개발조직' / '모델 개발조직(상품기획)') 우선 탐색
         for i, h in enumerate(uniq_headers):
             h_clean = re.sub(r'\s+', '', str(h))
             if '모델개발조직' in h_clean or '개발조직' in h_clean:
@@ -1702,7 +1820,7 @@ if cur_screen == "PROD":
         hdr_idx = -1
         for i, r in enumerate(raw_rows[:15]):
             r_joined = " ".join([str(c) for c in r])
-            if ('계약현장번호' in r_joined) or ('품목군명' in r_joined and '모델 개발조직' in r_joined):
+            if ('계약현장번호' in r_joined) or ('품목군명' in r_joined and '개발조직' in r_joined):
                 hdr_idx = i
                 break
         if hdr_idx == -1 or hdr_idx + 1 >= len(raw_rows):
@@ -1791,9 +1909,10 @@ if cur_screen == "PROD":
         set_mgrp = _col_str_safe(df, '세트 모델그룹명', 24)
         set_mname = _col_str_safe(df, '세트 모델명', 25)
 
+        # AE열(인덱스 30, '모델 개발조직') 기준 ON 판정 (공란 ''은 안전하게 False 처리)
         biz_idx = _find_ae_biz_col_index(uniq_headers)
         if biz_idx >= 0:
-            biz_s = df.iloc[:, biz_idx].astype(str).str.strip()
+            biz_s = df.iloc[:, biz_idx].astype(str).str.strip().replace(['nan', 'None', '<NA>'], '')
             df['is_on_biz'] = (biz_s == '온라인사업부') | biz_s.str.contains('온라인사업부', na=False)
         else:
             df['is_on_biz'] = False
@@ -2030,7 +2149,7 @@ if cur_screen == "PROD":
                    'is_on_biz', 'is_on_order', 'is_joy_desk', 'is_basic_grp', 'is_sig_grp', 'is_milan_wardrobe']]
 
     @st.cache_data(ttl=600, show_spinner=False)
-    def fetch_product_bundle_v11(has_client):
+    def fetch_product_bundle_v12(has_client):
         info = {"tabs": [], "c_raw_rows": 0, "s_raw_rows": 0, "pc_rows": 0, "ps_rows": 0, "err": ""}
         if not has_client or not client:
             info["err"] = "client 없음"
@@ -2056,7 +2175,7 @@ if cur_screen == "PROD":
             return _empty_prod_df(), _empty_prod_df(), info
 
     with st.spinner("📦 충청호남팀 상품계약일보 · 상품매출일보 데이터를 불러오는 중입니다..."):
-        df_pc, df_ps, p_diag = fetch_product_bundle_v11(client is not None)
+        df_pc, df_ps, p_diag = fetch_product_bundle_v12(client is not None)
 
     if df_pc.empty and df_ps.empty:
         msg_extra = f" (시트 탭: {', '.join(p_diag['tabs'])})" if p_diag["tabs"] else ""
@@ -2082,17 +2201,11 @@ if cur_screen == "PROD":
         is_sales_mode = (cur_pmode == 'SALES')
         mode_kr = "매출" if is_sales_mode else "계약"
 
-        today_actual = datetime.now().date()
         if 'p_ref_date' not in st.session_state:
             st.session_state['p_ref_date'] = today_actual
 
         if 'p_custom_curr_dt' not in st.session_state:
             st.session_state['p_custom_curr_dt'] = min(max(st.session_state['p_ref_date'], p_min_d), p_max_d)
-
-        def _sync_prod_cal_to_curr():
-            chosen_d = st.session_state['p_custom_curr_dt']
-            st.session_state['p_ref_date'] = chosen_d
-            st.session_state['p_curr'] = f"[{chosen_d.month}/{chosen_d.day}일]당월누적"
 
         ref_dt = st.session_state['p_ref_date']
         ref_curr_mtd = f"[{ref_dt.month}/{ref_dt.day}일]당월누적"
@@ -2125,16 +2238,11 @@ if cur_screen == "PROD":
             reverse=True
         )
 
-        if is_sales_mode:
-            p_curr_opts = ref_mtd_opts + p_m_lbls + [CUSTOM_RANGE_OPT]
-            p_prev_opts = ["전월동일누적분", "전전월동일누적분", "전년동일누적분"] + p_m_lbls + [CUSTOM_RANGE_OPT]
-            default_curr_p = ref_curr_mtd
-            default_prev_p = "전월동일누적분"
-        else:
-            p_curr_opts = ref_mtd_opts + p_m_lbls + list(reversed(p_wk_labels)) + [CUSTOM_RANGE_OPT]
-            p_prev_opts = ["전월동일누적분", "전전월동일누적분", "전년동일누적분"] + p_m_lbls + list(reversed(p_wk_labels)) + [CUSTOM_RANGE_OPT]
-            default_curr_p = auto_curr_wk_lbl if auto_curr_wk_lbl in p_curr_opts else (p_wk_labels[-2] if len(p_wk_labels) >= 2 else p_curr_opts[0])
-            default_prev_p = auto_prev_wk_lbl if auto_prev_wk_lbl in p_prev_opts else (p_wk_labels[-3] if len(p_wk_labels) >= 3 else p_prev_opts[0])
+        p_curr_opts = ref_mtd_opts + p_m_lbls + list(reversed(p_wk_labels)) + [CUSTOM_RANGE_OPT]
+        p_prev_opts = ["전월동일누적분", "전전월동일누적분", "전년동일누적분"] + p_m_lbls + list(reversed(p_wk_labels)) + [CUSTOM_RANGE_OPT]
+
+        default_curr_p = auto_curr_wk_lbl if auto_curr_wk_lbl in p_curr_opts else (p_wk_labels[-2] if len(p_wk_labels) >= 2 else p_curr_opts[0])
+        default_prev_p = auto_prev_wk_lbl if auto_prev_wk_lbl in p_prev_opts else (p_wk_labels[-3] if len(p_wk_labels) >= 3 else p_prev_opts[0])
 
         for pk, pv_i in {
             'p_view_target': '충청호남팀 전체',
@@ -2190,46 +2298,66 @@ if cur_screen == "PROD":
 
         def _psv(t):
             st.session_state['p_view_target'] = t
+            if not str(t).startswith("👤 "):
+                st.session_state['p_hc_selector'] = '✨ 인원별 상세 실적 (선택하세요)'
+
+        def _clear_prod_emp_selection():
+            st.session_state['p_view_target'] = '충청호남팀 전체'
+            st.session_state['p_hc_selector'] = '✨ 인원별 상세 실적 (선택하세요)'
+
+        def _on_prod_dealer_filter_change():
+            if str(st.session_state.get('p_view_target', '')).startswith("👤 "):
+                st.session_state['p_view_target'] = '충청호남팀 전체'
             st.session_state['p_hc_selector'] = '✨ 인원별 상세 실적 (선택하세요)'
 
         def _poh():
-            if st.session_state['p_hc_selector'] != '✨ 인원별 상세 실적 (선택하세요)':
-                st.session_state['p_view_target'] = st.session_state['p_hc_selector']
+            sel_ph = st.session_state.get('p_hc_selector', '✨ 인원별 상세 실적 (선택하세요)')
+            if sel_ph != '✨ 인원별 상세 실적 (선택하세요)':
+                st.session_state['p_view_target'] = sel_ph
+            elif str(st.session_state.get('p_view_target', '')).startswith("👤 "):
+                st.session_state['p_view_target'] = '충청호남팀 전체'
 
         def _pbt(t):
             return "primary" if st.session_state.get('p_view_target') == t else "secondary"
+
+        ph_df = pd.concat([
+            df_pc[['dealer', 'hc']] if not df_pc.empty else pd.DataFrame(columns=['dealer', 'hc']),
+            df_ps[['dealer', 'hc']] if not df_ps.empty else pd.DataFrame(columns=['dealer', 'hc'])
+        ]).drop_duplicates()
+        ph_df = ph_df[(ph_df['hc'] != '') & (~ph_df['hc'].isin(EXCLUDED_HCS))].sort_values(['dealer', 'hc'])
+
+        if str(st.session_state.get('p_view_target', '')).startswith("👤 "):
+            cur_p_df = st.session_state.get('p_hc_dealer_filter', "전체 대리점")
+            valid_p_hcs = [
+                f"👤 {r['dealer']} - {r['hc']}"
+                for _, r in ph_df.iterrows()
+                if cur_p_df == "전체 대리점" or r['dealer'] == cur_p_df
+            ]
+            if st.session_state['p_view_target'] not in valid_p_hcs:
+                st.session_state['p_view_target'] = '충청호남팀 전체'
+                st.session_state['p_hc_selector'] = '✨ 인원별 상세 실적 (선택하세요)'
 
         pvt = st.session_state['p_view_target']
         pt_o, pt_h = st.tabs(["🏢 조직별 비교", "👤 인원별 비교"])
         with pt_o:
             st.markdown('<div class="prod-clean-btn">', unsafe_allow_html=True)
             po = st.columns([12, 1.5, 12, 9, 9, 9, 9, 1.5, 12, 9, 9, 9])
-            for idx, (lbl, tgt) in enumerate([
-                ("전체통합", "충청호남팀 전체"), ("|", ""),
-                ("충청통합", "충청팀 통합"), ("둔산", "둔산 대리점"), ("세종", "세종 대리점"), ("목포", "목포 대리점"), ("충주", "충주 대리점"),
-                ("|", ""),
-                ("호남통합", "호남팀 통합"), ("광양", "광양 대리점"), ("익산", "익산 대리점"), ("여수", "여수 대리점")
-            ]):
+            for idx, (lbl, tgt) in enumerate([("전체통합","충청호남팀 전체"), ("|",""), ("충청통합","충청팀 통합"), ("둔산","둔산 대리점"), ("세종","세종 대리점"), ("목포","목포 대리점"), ("충주","충주 대리점"), ("|",""), ("호남통합","호남팀 통합"), ("광양","광양 대리점"), ("익산","익산 대리점"), ("여수","여수 대리점")]):
                 with po[idx]:
-                    if lbl == "|":
-                        st.markdown("<div style='text-align:center;padding-top:5px;color:#cbd5e1;'>|</div>", unsafe_allow_html=True)
-                    else:
-                        st.button(f"✓ {lbl}" if pvt == tgt else lbl, key=f"ps_o_{idx}", type=_pbt(tgt), on_click=_psv, args=(tgt,), use_container_width=True)
+                    if lbl == "|": st.markdown("<div style='text-align:center;padding-top:5px;color:#cbd5e1;'>|</div>", unsafe_allow_html=True)
+                    else: st.button(f"✓ {lbl}" if pvt == tgt else lbl, key=f"ps_o_{idx}", type=_pbt(tgt), on_click=_psv, args=(tgt,), use_container_width=True)
             st.markdown('</div>', unsafe_allow_html=True)
         with pt_h:
-            ph_df = pd.concat([
-                df_pc[['dealer', 'hc']] if not df_pc.empty else pd.DataFrame(columns=['dealer', 'hc']),
-                df_ps[['dealer', 'hc']] if not df_ps.empty else pd.DataFrame(columns=['dealer', 'hc'])
-            ]).drop_duplicates()
-            ph_df = ph_df[(ph_df['hc'] != '') & (~ph_df['hc'].isin(EXCLUDED_HCS))].sort_values(['dealer', 'hc'])
-            hc_c1, hc_c2 = st.columns([3.5, 8.5])
+            hc_c1, hc_c2, hc_c3 = st.columns([3.0, 7.2, 1.8])
             with hc_c1:
-                p_df_sel = st.selectbox("대리점", ["전체 대리점", "둔산", "세종", "목포", "충주", "광양", "익산", "여수"], key="p_hc_dealer_filter", label_visibility="collapsed")
+                st.selectbox("대리점", ["전체 대리점","둔산","세종","목포","충주","광양","익산","여수"], key="p_hc_dealer_filter", on_change=_on_prod_dealer_filter_change, label_visibility="collapsed")
             with hc_c2:
-                h_opts = ["✨ 인원별 상세 실적 (선택하세요)"] + [f"👤 {r['dealer']} - {r['hc']}" for _, r in ph_df.iterrows() if p_df_sel == "전체 대리점" or r['dealer'] == p_df_sel]
-                if st.session_state['p_hc_selector'] not in h_opts:
-                    st.session_state['p_hc_selector'] = h_opts[0]
+                p_df_sel = st.session_state.get('p_hc_dealer_filter', "전체 대리점")
+                h_opts = ["✨ 인원별 상세 실적 (선택하세요)"] + [f"👤 {r['dealer']} - {r['hc']}" for _, r in ph_df.iterrows() if p_df_sel=="전체 대리점" or r['dealer']==p_df_sel]
+                if st.session_state['p_hc_selector'] not in h_opts: st.session_state['p_hc_selector'] = h_opts[0]
                 st.selectbox("인원", h_opts, key="p_hc_selector", on_change=_poh, label_visibility="collapsed")
+            with hc_c3:
+                st.button("인원 해제", key="btn_clear_prod_hc", on_click=_clear_prod_emp_selection, use_container_width=True)
 
         cols_q = st.columns([1.6, 5.2, 5.2])
         with cols_q[0]:
@@ -3189,8 +3317,8 @@ if cur_screen == "PROD":
                 f"<th colspan='3' style='background:#1e3a8a;border-right:2px solid #94a3b8;'>➡️ 조회 ({c_disp})</th>"
                 "<th colspan='2' style='background:#334155;'>📊 비교</th></tr>",
                 "<tr>"
-                "<th class='sub-th'>수량</th><th class='sub-th'>금액</th><th class='sub-th' style='border-right:2px solid #94a3b8;'>비중</th>"
-                "<th class='sub-th'>수량</th><th class='sub-th'>금액</th><th class='sub-th' style='border-right:2px solid #94a3b8;'>비중</th>"
+                "<th class='sub-th'>수량</th><th class='sub-th'>계약액</th><th class='sub-th' style='border-right:2px solid #94a3b8;'>비중</th>"
+                "<th class='sub-th'>수량</th><th class='sub-th'>계약액</th><th class='sub-th' style='border-right:2px solid #94a3b8;'>비중</th>"
                 "<th class='sub-th'>금액 比</th><th class='sub-th'>비중 比</th>"
                 "</tr></thead><tbody>"
             ]
