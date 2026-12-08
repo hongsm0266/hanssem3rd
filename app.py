@@ -375,14 +375,12 @@ def clean_and_enforce_types(df):
         elif col == '상담번호':
             df[col] = df[col].str.replace(r'\.0$', '', regex=True)
 
-    # HC_ID가 있고 HC명이 비어있는 경우 HC_DB로 보완
     missing_hc_mask = df['HC명'] == ''
     if missing_hc_mask.any():
         df.loc[missing_hc_mask, 'HC명'] = df.loc[missing_hc_mask, 'HC_ID'].map(
             lambda hid: HC_DB.get(hid, {}).get('name', '')
         )
 
-    # 대리점명 정규화 (가온디자인 / 한밭 -> 세종 등 통합)
     df['대리점명'] = [
         _normalize_dealer_name(d_v, h_v) for d_v, h_v in zip(df['대리점명'], df['HC명'])
     ]
@@ -604,6 +602,29 @@ def on_master_hc_change():
         st.session_state['table_dealer_filter'] = "🌟 전체"
 
 
+def _tm_row_bg_color(row):
+    t1 = bool(row.get('1차_TM', False))
+    t2 = bool(row.get('2차_TM', False))
+    t3 = bool(row.get('3차_TM', False))
+    # 1~2차까지 TM 또는 1~3차까지 체크된 건 -> 초록 음영
+    if t2 or t3:
+        return "#dcfce7"
+    # 1차만 체크된 건 -> 노란 음영
+    if t1:
+        return "#fef9c3"
+    # 1차, 2차, 3차 모두 체크 안 한 건 -> 붉은 음영
+    return "#fee2e2"
+
+
+def _style_tm_rows(df_in):
+    row_colors = [_tm_row_bg_color(r) for _, r in df_in.iterrows()]
+    return pd.DataFrame(
+        [[f"background-color: {c}; color: #0f172a; font-weight: 700;" for _ in df_in.columns] for c in row_colors],
+        index=df_in.index,
+        columns=df_in.columns
+    )
+
+
 # --- 상단 헤더 ---
 col_head_left, col_head_right = st.columns([2.2, 1.2])
 with col_head_left:
@@ -650,7 +671,6 @@ if is_master:
         target_hc_nm = selected_hc.replace("👤 ", "").split(" (")[0].strip()
         my_df = my_df[my_df['HC명'] == target_hc_nm]
 else:
-    # 동일 인원(HC명)의 복수 HC_ID 견적도 모두 합산 조회
     my_df = st.session_state['data'][
         (st.session_state['data']['HC명'] == my_name) | (st.session_state['data']['HC_ID'] == my_id)
     ].copy()
@@ -1000,6 +1020,33 @@ if not display_df.empty:
         if select_all:
             display_df['선택/삭제'] = True
 
+    # 🎨 TM 상태별 행 음영 범례 표시
+    st.markdown("""
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 12px; margin-top:4px; font-size:12.5px; font-weight:800;">
+        <span style="color:#0f172a;">🎨 TM 음영 범례:</span>
+        <span style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; padding:2px 9px; border-radius:6px;">🟥 1·2·3차 모두 미체크 (붉은 음영)</span>
+        <span style="background:#fef9c3; color:#854d0e; border:1px solid #fde047; padding:2px 9px; border-radius:6px;">🟨 1차 TM만 체크 (노란 음영)</span>
+        <span style="background:#dcfce7; color:#166534; border:1px solid #86efac; padding:2px 9px; border-radius:6px;">🟩 1~2차 또는 1~3차 체크 (초록 음영)</span>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # 1) 붉은/노란/초록 행 음영이 실제로 반영되는 현황 테이블
+    styled_cols = [c for c in col_order if c != "선택/삭제"]
+    styled_df = display_df[styled_cols].copy()
+    styled_df['1차_TM'] = styled_df['1차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
+    styled_df['2차_TM'] = styled_df['2차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
+    styled_df['3차_TM'] = styled_df['3차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
+    styled_df['계약완료'] = styled_df['계약완료'].map(lambda x: "✅" if bool(x) else "⬜")
+
+    st.dataframe(
+        styled_df.style.apply(_style_tm_rows, axis=None),
+        use_container_width=True,
+        hide_index=True,
+        height=320
+    )
+
+    # 2) 직접 체크/수정/삭제하는 편집 테이블 (data_editor)
+    st.markdown("<div style='font-size:13.5px; font-weight:900; color:#1e3a8a; margin-top:4px;'>✏️ 아래 표에서 체크박스/일자/계약완료/삭제 선택 후 '2번 최종 저장'을 눌러주세요.</div>", unsafe_allow_html=True)
     edited_df = st.data_editor(display_df, column_order=col_order, column_config={
         "선택/삭제": st.column_config.CheckboxColumn("선택/삭제", width="small"),
         "상담일": st.column_config.DateColumn("상담일", format="MM/DD", width="small"),
@@ -1024,7 +1071,7 @@ if not display_df.empty:
         "계약완료": st.column_config.CheckboxColumn("계약완료", width="small"),
         "계약완료금액": st.column_config.NumberColumn("최종계약액", format="%,d", width="small"),
         "상담메모": st.column_config.TextColumn("상담메모", width="medium")
-    }, hide_index=True, use_container_width=True, height=520)
+    }, hide_index=True, use_container_width=True, height=340)
 
     with action_placeholder.container():
         action_col2, action_col3 = st.columns([1, 1])
