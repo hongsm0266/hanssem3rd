@@ -602,21 +602,30 @@ def on_master_hc_change():
         st.session_state['table_dealer_filter'] = "🌟 전체"
 
 
-def _get_row_shade_label(row):
+def _row_full_bg_color(row):
     # 다른 조건과 상관없이 계약완료 체크 시 파란색
     if bool(row.get('계약완료', False)):
-        return "🔵 계약완료"
+        return "#dbeafe"
     t1 = bool(row.get('1차_TM', False))
     t2 = bool(row.get('2차_TM', False))
     t3 = bool(row.get('3차_TM', False))
     # 1~2차 또는 1~3차 TM 체크 시 초록색
     if t2 or t3:
-        return "🟢 TM 2~3차"
+        return "#dcfce7"
     # 1차만 체크 시 노란색
     if t1:
-        return "🟡 TM 1차"
+        return "#fef9c3"
     # 1·2·3차 모두 미체크 시 붉은색
-    return "🔴 TM 미진행"
+    return "#fee2e2"
+
+
+def _style_full_row_shade(df_in):
+    colors = [_row_full_bg_color(r) for _, r in df_in.iterrows()]
+    return pd.DataFrame(
+        [[f"background-color: {c}; color: #0f172a; font-weight: 700;" for _ in df_in.columns] for c in colors],
+        index=df_in.index,
+        columns=df_in.columns
+    )
 
 
 # --- 상단 헤더 ---
@@ -971,7 +980,6 @@ if is_master:
 
 if not display_df.empty:
     alert_list = []
-    shade_list = []
     for _, row in display_df.iterrows():
         msgs = []
         for i in [1, 2, 3]:
@@ -989,17 +997,15 @@ if not display_df.empty:
             alert_list.append(" ".join(msgs))
         else:
             alert_list.append("")
-        shade_list.append(_get_row_shade_label(row))
     display_df['🚨 TM누락 확인'] = alert_list
-    display_df['🎨 음영구분'] = shade_list
 
 col_order = [
-    "선택/삭제", "🎨 음영구분", "상담일", "상담번호", "HC명", "대리점명", "고객명", "연락처", "주소",
+    "선택/삭제", "상담일", "상담번호", "HC명", "대리점명", "고객명", "연락처", "주소",
     "상품", "세부품목", "현장유형", "견적금액", "🚨 TM누락 확인",
     "1차_TM", "1차_TM_일자", "1차_증빙", "2차_TM", "2차_TM_일자", "2차_증빙",
     "3차_TM", "3차_TM_일자", "3차_증빙", "계약완료", "계약완료금액", "상담메모"
 ] if is_master else [
-    "선택/삭제", "🎨 음영구분", "상담일", "상담번호", "고객명", "연락처", "주소", "상품", "세부품목",
+    "선택/삭제", "상담일", "상담번호", "고객명", "연락처", "주소", "상품", "세부품목",
     "현장유형", "견적금액", "🚨 TM누락 확인", "1차_TM", "1차_TM_일자", "1차_증빙",
     "2차_TM", "2차_TM_일자", "2차_증빙", "3차_TM", "3차_TM_일자", "3차_증빙",
     "계약완료", "계약완료금액", "상담메모"
@@ -1012,7 +1018,7 @@ if not display_df.empty:
     with col_banner:
         st.markdown(
             f"<div style='margin-top: 2px;' class='table-header-banner'>"
-            f"<span>상세 견적 목록 — 총 {len(display_df)}건 (🔴TM미진행 / 🟡1차 / 🟢2~3차 / 🔵계약완료 · 수정 후 '2번 최종 저장' 필수)</span>"
+            f"<span>상세 견적 목록 — 총 {len(display_df)}건 (🟥TM미진행 / 🟨1차 / 🟩2~3차 / 🟦계약완료 · 수정 후 '2번 최종 저장' 필수)</span>"
             f"</div>",
             unsafe_allow_html=True
         )
@@ -1022,9 +1028,25 @@ if not display_df.empty:
         if select_all:
             display_df['선택/삭제'] = True
 
+    # 1) 칸 전체 음영이 들어간 현황 표
+    view_cols = [c for c in col_order if c != "선택/삭제"]
+    shade_view_df = display_df[view_cols].copy()
+    shade_view_df['1차_TM'] = shade_view_df['1차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
+    shade_view_df['2차_TM'] = shade_view_df['2차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
+    shade_view_df['3차_TM'] = shade_view_df['3차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
+    shade_view_df['계약완료'] = shade_view_df['계약완료'].map(lambda x: "✅" if bool(x) else "⬜")
+
+    st.dataframe(
+        shade_view_df.style.apply(_style_full_row_shade, axis=None),
+        use_container_width=True,
+        hide_index=True,
+        height=320
+    )
+
+    # 2) 바로 아래 체크박스·TM일자·계약완료·삭제 수정용 표
+    st.markdown("<div style='font-size:13.5px; font-weight:900; color:#1e3a8a; margin-top:4px;'>✏️ 아래 표에서 체크박스/일자/계약완료/삭제 선택 후 '2번 최종 저장'을 눌러주세요.</div>", unsafe_allow_html=True)
     edited_df = st.data_editor(display_df, column_order=col_order, column_config={
         "선택/삭제": st.column_config.CheckboxColumn("선택/삭제", width="small"),
-        "🎨 음영구분": st.column_config.TextColumn("음영구분", width="small", disabled=True),
         "상담일": st.column_config.DateColumn("상담일", format="MM/DD", width="small"),
         "상담번호": st.column_config.TextColumn("상담번호", width="small", disabled=True),
         "고객명": st.column_config.TextColumn("고객명", width="small"),
@@ -1047,7 +1069,7 @@ if not display_df.empty:
         "계약완료": st.column_config.CheckboxColumn("계약완료", width="small"),
         "계약완료금액": st.column_config.NumberColumn("최종계약액", format="%,d", width="small"),
         "상담메모": st.column_config.TextColumn("상담메모", width="medium")
-    }, hide_index=True, use_container_width=True, height=520)
+    }, hide_index=True, use_container_width=True, height=340)
 
     with action_placeholder.container():
         action_col2, action_col3 = st.columns([1, 1])
@@ -1085,9 +1107,8 @@ if not display_df.empty:
             if st.button("💾 2번 - 견적 리스트 작성 / 수정 후 최종 저장 (필수)", use_container_width=True):
                 with st.spinner("저장 중..."):
                     tdf = edited_df.copy()
-                    for drop_c in ['🚨 TM누락 확인', '🎨 음영구분']:
-                        if drop_c in tdf.columns:
-                            tdf = tdf.drop(columns=[drop_c])
+                    if '🚨 TM누락 확인' in tdf.columns:
+                        tdf = tdf.drop(columns=['🚨 TM누락 확인'])
                     tdf['선택/삭제'] = False
 
                     global_df = st.session_state['data'].copy()
