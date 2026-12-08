@@ -602,27 +602,21 @@ def on_master_hc_change():
         st.session_state['table_dealer_filter'] = "🌟 전체"
 
 
-def _tm_row_bg_color(row):
+def _get_row_shade_label(row):
+    # 다른 조건과 상관없이 계약완료 체크 시 파란색
+    if bool(row.get('계약완료', False)):
+        return "🔵 계약완료"
     t1 = bool(row.get('1차_TM', False))
     t2 = bool(row.get('2차_TM', False))
     t3 = bool(row.get('3차_TM', False))
-    # 1~2차까지 TM 또는 1~3차까지 체크된 건 -> 초록 음영
+    # 1~2차 또는 1~3차 TM 체크 시 초록색
     if t2 or t3:
-        return "#dcfce7"
-    # 1차만 체크된 건 -> 노란 음영
+        return "🟢 TM 2~3차"
+    # 1차만 체크 시 노란색
     if t1:
-        return "#fef9c3"
-    # 1차, 2차, 3차 모두 체크 안 한 건 -> 붉은 음영
-    return "#fee2e2"
-
-
-def _style_tm_rows(df_in):
-    row_colors = [_tm_row_bg_color(r) for _, r in df_in.iterrows()]
-    return pd.DataFrame(
-        [[f"background-color: {c}; color: #0f172a; font-weight: 700;" for _ in df_in.columns] for c in row_colors],
-        index=df_in.index,
-        columns=df_in.columns
-    )
+        return "🟡 TM 1차"
+    # 1·2·3차 모두 미체크 시 붉은색
+    return "🔴 TM 미진행"
 
 
 # --- 상단 헤더 ---
@@ -977,6 +971,7 @@ if is_master:
 
 if not display_df.empty:
     alert_list = []
+    shade_list = []
     for _, row in display_df.iterrows():
         msgs = []
         for i in [1, 2, 3]:
@@ -994,15 +989,17 @@ if not display_df.empty:
             alert_list.append(" ".join(msgs))
         else:
             alert_list.append("")
+        shade_list.append(_get_row_shade_label(row))
     display_df['🚨 TM누락 확인'] = alert_list
+    display_df['🎨 음영구분'] = shade_list
 
 col_order = [
-    "선택/삭제", "상담일", "상담번호", "HC명", "대리점명", "고객명", "연락처", "주소",
+    "선택/삭제", "🎨 음영구분", "상담일", "상담번호", "HC명", "대리점명", "고객명", "연락처", "주소",
     "상품", "세부품목", "현장유형", "견적금액", "🚨 TM누락 확인",
     "1차_TM", "1차_TM_일자", "1차_증빙", "2차_TM", "2차_TM_일자", "2차_증빙",
     "3차_TM", "3차_TM_일자", "3차_증빙", "계약완료", "계약완료금액", "상담메모"
 ] if is_master else [
-    "선택/삭제", "상담일", "상담번호", "고객명", "연락처", "주소", "상품", "세부품목",
+    "선택/삭제", "🎨 음영구분", "상담일", "상담번호", "고객명", "연락처", "주소", "상품", "세부품목",
     "현장유형", "견적금액", "🚨 TM누락 확인", "1차_TM", "1차_TM_일자", "1차_증빙",
     "2차_TM", "2차_TM_일자", "2차_증빙", "3차_TM", "3차_TM_일자", "3차_증빙",
     "계약완료", "계약완료금액", "상담메모"
@@ -1013,42 +1010,21 @@ if not display_df.empty:
 
     col_banner, col_check = st.columns([3.2, 0.8])
     with col_banner:
-        st.markdown(f"<div style='margin-top: 2px;' class='table-header-banner'><span>상세 견적 목록 — 총 {len(display_df)}건 (수정 후 위쪽 '2번 최종 저장' 버튼을 꼭 눌러주세요!)</span></div>", unsafe_allow_html=True)
+        st.markdown(
+            f"<div style='margin-top: 2px;' class='table-header-banner'>"
+            f"<span>상세 견적 목록 — 총 {len(display_df)}건 (🔴TM미진행 / 🟡1차 / 🟢2~3차 / 🔵계약완료 · 수정 후 '2번 최종 저장' 필수)</span>"
+            f"</div>",
+            unsafe_allow_html=True
+        )
     with col_check:
         st.markdown("<div style='margin-top: 8px;'></div>", unsafe_allow_html=True)
         select_all = st.checkbox("✅ 현재 목록 전체 선택", key=f"sel_all_{st.session_state['uploader_key']}")
         if select_all:
             display_df['선택/삭제'] = True
 
-    # 🎨 TM 상태별 행 음영 범례 표시
-    st.markdown("""
-    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 12px; margin-top:4px; font-size:12.5px; font-weight:800;">
-        <span style="color:#0f172a;">🎨 TM 음영 범례:</span>
-        <span style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; padding:2px 9px; border-radius:6px;">🟥 1·2·3차 모두 미체크 (붉은 음영)</span>
-        <span style="background:#fef9c3; color:#854d0e; border:1px solid #fde047; padding:2px 9px; border-radius:6px;">🟨 1차 TM만 체크 (노란 음영)</span>
-        <span style="background:#dcfce7; color:#166534; border:1px solid #86efac; padding:2px 9px; border-radius:6px;">🟩 1~2차 또는 1~3차 체크 (초록 음영)</span>
-    </div>
-    """, unsafe_allow_html=True)
-
-    # 1) 붉은/노란/초록 행 음영이 실제로 반영되는 현황 테이블
-    styled_cols = [c for c in col_order if c != "선택/삭제"]
-    styled_df = display_df[styled_cols].copy()
-    styled_df['1차_TM'] = styled_df['1차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
-    styled_df['2차_TM'] = styled_df['2차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
-    styled_df['3차_TM'] = styled_df['3차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
-    styled_df['계약완료'] = styled_df['계약완료'].map(lambda x: "✅" if bool(x) else "⬜")
-
-    st.dataframe(
-        styled_df.style.apply(_style_tm_rows, axis=None),
-        use_container_width=True,
-        hide_index=True,
-        height=320
-    )
-
-    # 2) 직접 체크/수정/삭제하는 편집 테이블 (data_editor)
-    st.markdown("<div style='font-size:13.5px; font-weight:900; color:#1e3a8a; margin-top:4px;'>✏️ 아래 표에서 체크박스/일자/계약완료/삭제 선택 후 '2번 최종 저장'을 눌러주세요.</div>", unsafe_allow_html=True)
     edited_df = st.data_editor(display_df, column_order=col_order, column_config={
         "선택/삭제": st.column_config.CheckboxColumn("선택/삭제", width="small"),
+        "🎨 음영구분": st.column_config.TextColumn("음영구분", width="small", disabled=True),
         "상담일": st.column_config.DateColumn("상담일", format="MM/DD", width="small"),
         "상담번호": st.column_config.TextColumn("상담번호", width="small", disabled=True),
         "고객명": st.column_config.TextColumn("고객명", width="small"),
@@ -1071,7 +1047,7 @@ if not display_df.empty:
         "계약완료": st.column_config.CheckboxColumn("계약완료", width="small"),
         "계약완료금액": st.column_config.NumberColumn("최종계약액", format="%,d", width="small"),
         "상담메모": st.column_config.TextColumn("상담메모", width="medium")
-    }, hide_index=True, use_container_width=True, height=340)
+    }, hide_index=True, use_container_width=True, height=520)
 
     with action_placeholder.container():
         action_col2, action_col3 = st.columns([1, 1])
@@ -1109,8 +1085,9 @@ if not display_df.empty:
             if st.button("💾 2번 - 견적 리스트 작성 / 수정 후 최종 저장 (필수)", use_container_width=True):
                 with st.spinner("저장 중..."):
                     tdf = edited_df.copy()
-                    if '🚨 TM누락 확인' in tdf.columns:
-                        tdf = tdf.drop(columns=['🚨 TM누락 확인'])
+                    for drop_c in ['🚨 TM누락 확인', '🎨 음영구분']:
+                        if drop_c in tdf.columns:
+                            tdf = tdf.drop(columns=[drop_c])
                     tdf['선택/삭제'] = False
 
                     global_df = st.session_state['data'].copy()
