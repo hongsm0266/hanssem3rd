@@ -4,6 +4,7 @@ from datetime import date
 import re
 import os
 import json
+import time
 import gspread
 from google.oauth2.service_account import Credentials
 import io
@@ -316,6 +317,24 @@ ALL_HC_NAMES = [
 ]
 
 
+def _safe_sheet_write(ws, values):
+    for attempt in range(5):
+        try:
+            ws.clear()
+            ws.update('A1', values)
+            return True
+        except gspread.exceptions.APIError as e:
+            if "429" in str(e) and attempt < 4:
+                time.sleep(3 * (attempt + 1))
+                continue
+            raise e
+        except Exception:
+            if attempt < 2:
+                time.sleep(1.5)
+                continue
+            raise
+
+
 def _normalize_dealer_name(d_val, hc_nm=""):
     s = str(d_val or "").strip()
     if any(k in s for k in ["한밭", "가온디자인", "세종", "701347", "701292"]):
@@ -397,11 +416,15 @@ def get_or_create_sheet(spreadsheet, sheet_name):
 def load_data_from_sheet(gc_client, is_master_mode, current_user):
     try:
         spreadsheet = gc_client.open(SHEET_NAME)
+        existing_titles = {ws.title.strip(): ws for ws in spreadsheet.worksheets()}
         if is_master_mode:
             all_records = []
             for name in ALL_HC_NAMES:
+                ws = existing_titles.get(name)
+                if ws is None:
+                    continue
                 try:
-                    records = spreadsheet.worksheet(name).get_all_records()
+                    records = ws.get_all_records()
                     if records:
                         for rec in records:
                             if not str(rec.get('HC명', '')).strip():
@@ -411,8 +434,9 @@ def load_data_from_sheet(gc_client, is_master_mode, current_user):
                     continue
             return clean_and_enforce_types(pd.DataFrame(all_records) if all_records else None)
         else:
+            ws = existing_titles.get(current_user) or get_or_create_sheet(spreadsheet, current_user)
             try:
-                records = get_or_create_sheet(spreadsheet, current_user).get_all_records()
+                records = ws.get_all_records()
                 for rec in records:
                     if not str(rec.get('HC명', '')).strip():
                         rec['HC명'] = current_user
@@ -423,9 +447,10 @@ def load_data_from_sheet(gc_client, is_master_mode, current_user):
         return clean_and_enforce_types(None)
 
 
-def save_data_to_sheet(gc_client, df, is_master_mode, current_user):
+def save_data_to_sheet(gc_client, df, is_master_mode, current_user, prev_df=None):
     try:
         spreadsheet = gc_client.open(SHEET_NAME)
+        existing_titles = {ws.title.strip(): ws for ws in spreadsheet.worksheets()}
         headers = [[
             '선택/삭제', '상담일', '상담번호', 'HC_ID', 'HC명', '대리점명', '고객명', '연락처',
             '주소', '상품', '현장유형', '견적금액', '1차_TM', '1차_TM_일자', '1차_증빙',
@@ -446,24 +471,28 @@ def save_data_to_sheet(gc_client, df, is_master_mode, current_user):
             return safe_list
 
         if is_master_mode:
+            target_names = []
             for name in ALL_HC_NAMES:
+                cur_g = df[df['HC명'] == name]
+                if prev_df is not None:
+                    prv_g = prev_df[prev_df['HC명'] == name]
+                    if cur_g.reset_index(drop=True).equals(prv_g.reset_index(drop=True)):
+                        continue
+                target_names.append(name)
+
+            for name in target_names:
                 group_df = df[df['HC명'] == name]
-                sheet = get_or_create_sheet(spreadsheet, name)
-                sheet.clear()
-                if not group_df.empty:
-                    sheet.update('A1', _prepare(group_df))
-                else:
-                    sheet.update('A1', headers)
+                ws = existing_titles.get(name) or get_or_create_sheet(spreadsheet, name)
+                payload = _prepare(group_df) if not group_df.empty else headers
+                _safe_sheet_write(ws, payload)
         else:
-            sheet = get_or_create_sheet(spreadsheet, current_user)
-            sheet.clear()
+            ws = existing_titles.get(current_user) or get_or_create_sheet(spreadsheet, current_user)
             my_df = df[df['HC명'] == current_user]
-            if not my_df.empty:
-                sheet.update('A1', _prepare(my_df))
-            else:
-                sheet.update('A1', headers)
+            payload = _prepare(my_df) if not my_df.empty else headers
+            _safe_sheet_write(ws, payload)
         return True
-    except Exception:
+    except Exception as e:
+        st.session_state['warning_msg'] = f"구글 시트 저장 중 오류 발생: {e}"
         return False
 
 
@@ -583,9 +612,9 @@ def add_quotes_callback():
     if txt.strip():
         new_df, skipped = parse_raw_text(txt, is_master)
         if not new_df.empty:
-            ldf = load_data_from_sheet(client, is_master, my_name)
-            udf = clean_and_enforce_types(pd.concat([ldf, new_df], ignore_index=True) if not ldf.empty else new_df).sort_values(by='상담일', ascending=False).reset_index(drop=True)
-            if save_data_to_sheet(client, udf, is_master, my_name):
+            prev_df = st.session_state['data'].copy()
+            udf = clean_and_enforce_types(pd.concat([prev_df, new_df], ignore_index=True) if not prev_df.empty else new_df).sort_values(by='상담일', ascending=False).reset_index(drop=True)
+            if save_data_to_sheet(client, udf, is_master, my_name, prev_df=prev_df):
                 st.session_state.update({'data': udf, 'success_msg': f"성공적으로 {len(new_df)}건을 추가했습니다!", 'uploader_key': st.session_state['uploader_key'] + 1})
         else:
             st.session_state['warning_msg'] = "추가된 견적이 없습니다."
@@ -600,32 +629,6 @@ def on_master_hc_change():
         st.session_state['table_dealer_filter'] = sel.split("[")[1].split("]")[0]
     else:
         st.session_state['table_dealer_filter'] = "🌟 전체"
-
-
-def _row_full_bg_color(row):
-    # 다른 조건과 상관없이 계약완료 체크 시 파란색
-    if bool(row.get('계약완료', False)):
-        return "#dbeafe"
-    t1 = bool(row.get('1차_TM', False))
-    t2 = bool(row.get('2차_TM', False))
-    t3 = bool(row.get('3차_TM', False))
-    # 1~2차 또는 1~3차 TM 체크 시 초록색
-    if t2 or t3:
-        return "#dcfce7"
-    # 1차만 체크 시 노란색
-    if t1:
-        return "#fef9c3"
-    # 1·2·3차 모두 미체크 시 붉은색
-    return "#fee2e2"
-
-
-def _style_full_row_shade(df_in):
-    colors = [_row_full_bg_color(r) for _, r in df_in.iterrows()]
-    return pd.DataFrame(
-        [[f"background-color: {c}; color: #0f172a; font-weight: 700;" for _ in df_in.columns] for c in colors],
-        index=df_in.index,
-        columns=df_in.columns
-    )
 
 
 # --- 상단 헤더 ---
@@ -941,8 +944,11 @@ with col_up:
                         with st.spinner("서버에 전송 중..."):
                             img_url = upload_to_imgbb(io.BytesIO(uploaded_img.read()), f"{q_no}_{sel_tm}_{today.strftime('%Y%m%d')}.jpg")
                             if img_url:
-                                st.session_state['data'].loc[st.session_state['data']['상담번호'] == q_no, sel_tm] = img_url
-                                if save_data_to_sheet(client, st.session_state['data'], is_master, my_name):
+                                prev_df = st.session_state['data'].copy()
+                                updated_df = prev_df.copy()
+                                updated_df.loc[updated_df['상담번호'] == q_no, sel_tm] = img_url
+                                if save_data_to_sheet(client, updated_df, is_master, my_name, prev_df=prev_df):
+                                    st.session_state['data'] = updated_df
                                     st.success("업로드 완료!")
                                     st.session_state['uploader_key'] += 1
                                     st.rerun()
@@ -1016,60 +1022,51 @@ if not display_df.empty:
 
     col_banner, col_check = st.columns([3.2, 0.8])
     with col_banner:
-        st.markdown(
-            f"<div style='margin-top: 2px;' class='table-header-banner'>"
-            f"<span>상세 견적 목록 — 총 {len(display_df)}건 (🟥TM미진행 / 🟨1차 / 🟩2~3차 / 🟦계약완료 · 수정 후 '2번 최종 저장' 필수)</span>"
-            f"</div>",
-            unsafe_allow_html=True
-        )
+        st.markdown(f"<div style='margin-top: 2px;' class='table-header-banner'><span>상세 견적 목록 — 총 {len(display_df)}건 (수정 후 위쪽 '2번 최종 저장' 버튼을 꼭 눌러주세요!)</span></div>", unsafe_allow_html=True)
     with col_check:
         st.markdown("<div style='margin-top: 8px;'></div>", unsafe_allow_html=True)
-        select_all = st.checkbox("✅ 현재 목록 전체 선택", key=f"sel_all_{st.session_state['uploader_key']}")
-        if select_all:
+        select_all_key = f"sel_all_{st.session_state['uploader_key']}"
+        prev_sel_all = st.session_state.get(f"{select_all_key}_prev", False)
+        select_all = st.checkbox("✅ 현재 목록 전체 선택", key=select_all_key)
+        if select_all and not prev_sel_all:
             display_df['선택/삭제'] = True
+        elif (not select_all) and prev_sel_all:
+            display_df['선택/삭제'] = False
+        st.session_state[f"{select_all_key}_prev"] = select_all
 
-    # 1) 칸 전체 음영이 들어간 현황 표
-    view_cols = [c for c in col_order if c != "선택/삭제"]
-    shade_view_df = display_df[view_cols].copy()
-    shade_view_df['1차_TM'] = shade_view_df['1차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
-    shade_view_df['2차_TM'] = shade_view_df['2차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
-    shade_view_df['3차_TM'] = shade_view_df['3차_TM'].map(lambda x: "✅" if bool(x) else "⬜")
-    shade_view_df['계약완료'] = shade_view_df['계약완료'].map(lambda x: "✅" if bool(x) else "⬜")
-
-    st.dataframe(
-        shade_view_df.style.apply(_style_full_row_shade, axis=None),
-        use_container_width=True,
+    edited_df = st.data_editor(
+        display_df,
+        column_order=col_order,
+        column_config={
+            "선택/삭제": st.column_config.CheckboxColumn("선택/삭제", width="small"),
+            "상담일": st.column_config.DateColumn("상담일", format="MM/DD", width="small"),
+            "상담번호": st.column_config.TextColumn("상담번호", width="small", disabled=True),
+            "고객명": st.column_config.TextColumn("고객명", width="small"),
+            "연락처": st.column_config.TextColumn("연락처", width="small"),
+            "주소": st.column_config.TextColumn("주소", width="medium"),
+            "상품": st.column_config.TextColumn("상품", width="small"),
+            "세부품목": st.column_config.TextColumn("세부품목 (더블클릭)", width="medium", help="더블클릭하여 전체 내용을 확인하세요."),
+            "현장유형": st.column_config.TextColumn("현장유형", width="small"),
+            "견적금액": st.column_config.NumberColumn("견적금액", format="%,d", width="small"),
+            "🚨 TM누락 확인": st.column_config.TextColumn("🚨 TM누락 확인", width="small", disabled=True),
+            "1차_TM": st.column_config.CheckboxColumn("1차", width="small"),
+            "1차_TM_일자": st.column_config.DateColumn("1차 일자", format="MM/DD", width="small"),
+            "1차_증빙": st.column_config.LinkColumn("1차 증빙", display_text="🔗보기", width="small"),
+            "2차_TM": st.column_config.CheckboxColumn("2차", width="small"),
+            "2차_TM_일자": st.column_config.DateColumn("2차 일자", format="MM/DD", width="small"),
+            "2차_증빙": st.column_config.LinkColumn("2차 증빙", display_text="🔗보기", width="small"),
+            "3차_TM": st.column_config.CheckboxColumn("3차", width="small"),
+            "3차_TM_일자": st.column_config.DateColumn("3차 일자", format="MM/DD", width="small"),
+            "3차_증빙": st.column_config.LinkColumn("3차 증빙", display_text="🔗보기", width="small"),
+            "계약완료": st.column_config.CheckboxColumn("계약완료", width="small"),
+            "계약완료금액": st.column_config.NumberColumn("최종계약액", format="%,d", width="small"),
+            "상담메모": st.column_config.TextColumn("상담메모", width="medium")
+        },
         hide_index=True,
-        height=320
+        use_container_width=True,
+        height=520,
+        key=f"quote_editor_{st.session_state['uploader_key']}"
     )
-
-    # 2) 바로 아래 체크박스·TM일자·계약완료·삭제 수정용 표
-    st.markdown("<div style='font-size:13.5px; font-weight:900; color:#1e3a8a; margin-top:4px;'>✏️ 아래 표에서 체크박스/일자/계약완료/삭제 선택 후 '2번 최종 저장'을 눌러주세요.</div>", unsafe_allow_html=True)
-    edited_df = st.data_editor(display_df, column_order=col_order, column_config={
-        "선택/삭제": st.column_config.CheckboxColumn("선택/삭제", width="small"),
-        "상담일": st.column_config.DateColumn("상담일", format="MM/DD", width="small"),
-        "상담번호": st.column_config.TextColumn("상담번호", width="small", disabled=True),
-        "고객명": st.column_config.TextColumn("고객명", width="small"),
-        "연락처": st.column_config.TextColumn("연락처", width="small"),
-        "주소": st.column_config.TextColumn("주소", width="medium"),
-        "상품": st.column_config.TextColumn("상품", width="small"),
-        "세부품목": st.column_config.TextColumn("세부품목 (더블클릭)", width="medium", help="더블클릭하여 전체 내용을 확인하세요."),
-        "현장유형": st.column_config.TextColumn("현장유형", width="small"),
-        "견적금액": st.column_config.NumberColumn("견적금액", format="%,d", width="small"),
-        "🚨 TM누락 확인": st.column_config.TextColumn("🚨 TM누락 확인", width="small", disabled=True),
-        "1차_TM": st.column_config.CheckboxColumn("1차", width="small"),
-        "1차_TM_일자": st.column_config.DateColumn("1차 일자", format="MM/DD", width="small"),
-        "1차_증빙": st.column_config.LinkColumn("1차 증빙", display_text="🔗보기", width="small"),
-        "2차_TM": st.column_config.CheckboxColumn("2차", width="small"),
-        "2차_TM_일자": st.column_config.DateColumn("2차 일자", format="MM/DD", width="small"),
-        "2차_증빙": st.column_config.LinkColumn("2차 증빙", display_text="🔗보기", width="small"),
-        "3차_TM": st.column_config.CheckboxColumn("3차", width="small"),
-        "3차_TM_일자": st.column_config.DateColumn("3차 일자", format="MM/DD", width="small"),
-        "3차_증빙": st.column_config.LinkColumn("3차 증빙", display_text="🔗보기", width="small"),
-        "계약완료": st.column_config.CheckboxColumn("계약완료", width="small"),
-        "계약완료금액": st.column_config.NumberColumn("최종계약액", format="%,d", width="small"),
-        "상담메모": st.column_config.TextColumn("상담메모", width="medium")
-    }, hide_index=True, use_container_width=True, height=340)
 
     with action_placeholder.container():
         action_col2, action_col3 = st.columns([1, 1])
@@ -1077,7 +1074,8 @@ if not display_df.empty:
             if not st.session_state['confirm_delete']:
                 st.markdown('<span class="red-btn"></span>', unsafe_allow_html=True)
                 if st.button("🗑️ 1번 - 선택한 견적 완전 삭제하기", use_container_width=True):
-                    to_del = edited_df[edited_df['선택/삭제'] == True]['상담번호'].tolist()
+                    checked_rows = edited_df[edited_df['선택/삭제'] == True]
+                    to_del = [str(x).strip() for x in checked_rows['상담번호'].tolist() if str(x).strip()]
                     if to_del:
                         st.session_state['confirm_delete'] = True
                         st.session_state['to_del_list'] = to_del
@@ -1091,12 +1089,19 @@ if not display_df.empty:
                     st.markdown('<span class="red-btn"></span>', unsafe_allow_html=True)
                     if st.button("✅ 네, 완전히 삭제합니다", use_container_width=True):
                         with st.spinner("삭제 중..."):
-                            st.session_state['data'] = clean_and_enforce_types(st.session_state['data'][~st.session_state['data']['상담번호'].isin(st.session_state['to_del_list'])])
-                            if save_data_to_sheet(client, st.session_state['data'], is_master, my_name):
-                                st.success("삭제 완료!")
+                            prev_df = st.session_state['data'].copy()
+                            del_set = {str(x).strip() for x in st.session_state['to_del_list'] if str(x).strip()}
+                            rem_df = clean_and_enforce_types(
+                                prev_df[~prev_df['상담번호'].astype(str).str.strip().isin(del_set)]
+                            ).sort_values(by='상담일', ascending=False).reset_index(drop=True)
+                            if save_data_to_sheet(client, rem_df, is_master, my_name, prev_df=prev_df):
+                                st.session_state['data'] = rem_df
+                                st.session_state['success_msg'] = f"{len(del_set)}건이 완전히 삭제되었습니다!"
                                 st.session_state['uploader_key'] += 1
                                 st.session_state['confirm_delete'] = False
                                 st.rerun()
+                            else:
+                                st.error("구글 시트 반영에 실패했습니다. 잠시 후 다시 시도해 주세요.")
                 with del_c2:
                     if st.button("❌ 아니오, 취소합니다", use_container_width=True):
                         st.session_state['confirm_delete'] = False
@@ -1106,19 +1111,26 @@ if not display_df.empty:
             st.markdown('<span class="yellow-btn"></span>', unsafe_allow_html=True)
             if st.button("💾 2번 - 견적 리스트 작성 / 수정 후 최종 저장 (필수)", use_container_width=True):
                 with st.spinner("저장 중..."):
+                    prev_df = st.session_state['data'].copy()
                     tdf = edited_df.copy()
                     if '🚨 TM누락 확인' in tdf.columns:
                         tdf = tdf.drop(columns=['🚨 TM누락 확인'])
                     tdf['선택/삭제'] = False
 
-                    global_df = st.session_state['data'].copy()
-                    global_df = global_df.drop(display_df.index, errors='ignore')
-                    new_global_df = clean_and_enforce_types(pd.concat([global_df, tdf]).sort_values(by='상담일', ascending=False).reset_index(drop=True))
+                    tdf_nos = set(tdf['상담번호'].astype(str).str.strip()) - {''}
+                    global_df = prev_df.copy()
+                    if tdf_nos:
+                        global_df = global_df[~global_df['상담번호'].astype(str).str.strip().isin(tdf_nos)]
+                    new_global_df = clean_and_enforce_types(
+                        pd.concat([global_df, tdf], ignore_index=True)
+                    ).sort_values(by='상담일', ascending=False).reset_index(drop=True)
 
-                    if save_data_to_sheet(client, new_global_df, is_master, my_name):
+                    if save_data_to_sheet(client, new_global_df, is_master, my_name, prev_df=prev_df):
                         st.session_state['data'] = new_global_df
-                        st.success("안전하게 전체 수정사항이 덮어쓰기 되었습니다!")
+                        st.session_state['success_msg'] = "안전하게 전체 수정사항이 덮어쓰기 되었습니다!"
                         st.session_state['uploader_key'] += 1
                         st.rerun()
+                    else:
+                        st.error("구글 시트 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.")
 else:
     st.info("선택한 조건에 해당하는 견적 데이터가 없습니다.")
