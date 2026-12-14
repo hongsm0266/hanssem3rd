@@ -198,7 +198,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# 🚨 영업사원 명단 (세종 신재민·여수 김가영 추가, 복수 HC_ID 보유 인원도 HC명 기준 합산 지원)
+# 🚨 영업사원 명단 (세종 신재민 00045546, 여수 김가영 00045524 반영)
 HC_DB = {
     "00033448": {"name": "장재형", "dealer": "둔산"},
     "00038617": {"name": "이대운", "dealer": "둔산"},
@@ -212,6 +212,7 @@ HC_DB = {
     "00045514": {"name": "강희성", "dealer": "세종"},
     "00044933": {"name": "한유진", "dealer": "세종"},
     "00045515": {"name": "한유진", "dealer": "세종"},
+    "00045546": {"name": "신재민", "dealer": "세종"},
     "00040744": {"name": "빙지영", "dealer": "목포"},
     "00040755": {"name": "윤덕수", "dealer": "목포"},
     "00043657": {"name": "최병하", "dealer": "익산"},
@@ -220,11 +221,10 @@ HC_DB = {
     "00033479": {"name": "류승태", "dealer": "여수"},
     "00042423": {"name": "라태현", "dealer": "여수"},
     "00044183": {"name": "김동휘", "dealer": "여수"},
+    "00045524": {"name": "김가영", "dealer": "여수"},
     "00045152": {"name": "천민선", "dealer": "둔산"},
     "00045153": {"name": "박준수", "dealer": "둔산"},
     "00043761": {"name": "한지훈", "dealer": "둔산"},
-    "신재민": {"name": "신재민", "dealer": "세종"},
-    "김가영": {"name": "김가영", "dealer": "여수"},
 }
 
 NAME_TO_DEALER = {
@@ -289,10 +289,6 @@ if not st.session_state['logged_in']:
             elif pad_id in HC_DB and raw_id == input_pw:
                 info = HC_DB[pad_id]
                 st.session_state.update({'logged_in': True, 'hc_id': pad_id, 'hc_name': info['name'], 'dealer': info['dealer'], 'is_master': False})
-                st.rerun()
-            elif raw_id in ["신재민", "김가영"] and raw_id == input_pw:
-                info = HC_DB[raw_id]
-                st.session_state.update({'logged_in': True, 'hc_id': raw_id, 'hc_name': info['name'], 'dealer': info['dealer'], 'is_master': False})
                 st.rerun()
             else:
                 st.error("정보가 일치하지 않습니다.")
